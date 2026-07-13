@@ -3,6 +3,22 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  :root {
+    --green-primary: #1b5e3a;
+    --green-secondary: #4caf7d;
+    --green-bg: #e8f5ee;
+    --accent: #f9a826;
+    --accent-text: #3d2a00;
+    --text-dark: #1f2933;
+    --text-muted: #5f6b76;
+
+    --status-ok-bg: #e8f5ee;
+    --status-ok-text: #1b5e3a;
+    --status-warn-bg: #fdf3dc;
+    --status-warn-text: #8a5a00;
+    --status-danger-bg: #fbe9e7;
+    --status-danger-text: #b3261e;
+  }
 }
 
 @theme inline {
