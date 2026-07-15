@@ -1,42 +1,161 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  :root {
-    --green-primary: #1b5e3a;
-    --green-secondary: #4caf7d;
-    --green-bg: #e8f5ee;
-    --accent: #f9a826;
-    --accent-text: #3d2a00;
-    --text-dark: #1f2933;
-    --text-muted: #5f6b76;
+/* ---- Fresh Forest design tokens, exposed to Tailwind as color utilities ---- */
+/* e.g. bg-primary, text-deep, border-line, bg-leaf, text-accent … */
+@theme {
+  --color-primary: #1b5e3a; /* navbar, headings, identity */
+  --color-secondary: #4caf7d; /* icons, hover, supporting */
+  --color-deep: #0e3d24; /* deepest brand green */
+  --color-mint: #8fe3b4; /* light mint accents on dark */
+  --color-leaf: #e8f5ee; /* section / chip background */
+  --color-accent: #f9a826; /* primary CTA only */
+  --color-accent-ink: #3d2a00; /* text on amber (WCAG safe) */
+  --color-brokenwhite: #f4f1e9; /* off-white button label for contrast on solid CTAs */
+  --color-accent-soft: #fff6e6; /* soft amber surface */
+  --color-ink: #1f2933; /* primary text */
+  --color-muted: #5f6b76; /* secondary text */
+  --color-soft: #8b97a0; /* tertiary text */
+  --color-line: #e2ebe5; /* borders */
+  --color-line2: #c9ded2; /* medium borders */
+  --color-divide: #f0f4f1; /* row dividers */
+  --color-page: #fbfcfb; /* app background */
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fdf3dc;
+  --color-warn-line: #f6e2b8;
+  --color-danger: #b3261e;
 
-    --status-ok-bg: #e8f5ee;
-    --status-ok-text: #1b5e3a;
-    --status-warn-bg: #fdf3dc;
-    --status-warn-text: #8a5a00;
-    --status-danger-bg: #fbe9e7;
-    --status-danger-text: #b3261e;
-  }
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  padding: 0;
+  margin: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  color: var(--color-ink);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--color-secondary);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* ---- Leaflet integration ---- */
+.leaflet-div-icon {
+  background: transparent !important;
+  border: 0 !important;
+}
+.leaflet-container {
+  font-family: inherit;
+}
+
+/* ---- animations from the prototype ---- */
+@keyframes lkpulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes lkspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lkscan {
+  0% {
+    top: 0;
+  }
+  100% {
+    top: 100%;
+  }
+}
+@keyframes lkfade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes lkfloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+/* Organic morphing blob for soft decorative background shapes. */
+@keyframes lkblob {
+  0%,
+  100% {
+    border-radius: 42% 58% 60% 40% / 45% 45% 55% 55%;
+  }
+  50% {
+    border-radius: 60% 40% 40% 60% / 55% 60% 40% 45%;
+  }
+}
+
+/* Expose the reveal animation + spin/scan/float as Tailwind `animate-*` utilities. */
+@theme {
+  --animate-fade: lkfade 0.3s ease;
+  --animate-pulse-soft: lkpulse 1.4s infinite;
+  --animate-spin-slow: lkspin 1s linear infinite;
+  --animate-scan: lkscan 1.1s ease-in-out infinite alternate;
+  --animate-float: lkfloat 7s ease-in-out infinite;
+  --animate-float-slow: lkfloat 11s ease-in-out infinite;
+  --animate-blob: lkblob 16s ease-in-out infinite;
+}
+
+/* Hide scrollbars on horizontal chip/carousel rows while keeping them scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Marketplace carousel: scroll-snap row (dependency-free replacement for Swiper). */
+.lk-carousel > * {
+  scroll-snap-align: start;
+  flex: 0 0 clamp(240px, 78vw, 300px);
+}
+@media (min-width: 640px) {
+  .lk-carousel > * {
+    flex-basis: calc((100% - 18px) / 2);
+  }
+}
+@media (min-width: 900px) {
+  .lk-carousel > * {
+    flex-basis: calc((100% - 36px) / 3);
+  }
+}
+@media (min-width: 1100px) {
+  .lk-carousel > * {
+    flex-basis: calc((100% - 54px) / 4);
+  }
 }
