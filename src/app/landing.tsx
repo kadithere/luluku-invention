@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Reveal from "@/src/components/Reveal";
 import Photo from "@/src/components/Photo";
+import { PRODUCTS } from "@/src/lib/data";
+
+// Products the marketplace promo card cycles through. Real entries from
+// data.ts, so names, coin prices and photos stay in sync with /marketplace.
+const promoProducts = PRODUCTS.slice(0, 5);
 
 const H2 =
   "mt-4 text-[clamp(27px,3.7vw,40px)] font-extrabold leading-[1.14] tracking-[-.02em] text-deep";
@@ -27,6 +32,18 @@ function Kicker({
       <i className="ti ti-leaf text-[13px]" />
       {children}
     </span>
+  );
+}
+
+// Empty photo slot: branded placeholder shown until the real file is dropped
+// into /public/img. `label` names the file we're waiting for.
+function PhotoSlot({ label }: { label: string }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#F3F9F5,#E3EFE8)] p-4 text-center">
+      <span className="text-[11.5px] font-bold tracking-[.06em] text-soft">
+        {label}
+      </span>
+    </div>
   );
 }
 
@@ -128,67 +145,65 @@ const services = [
   },
 ];
 
-const problems = [
+const misi = [
   {
-    icon: "ti-clock-question",
-    title: "Jadwal tak pasti",
-    desc: "Warga tak tahu kapan truk lewat — sampah menumpuk berhari-hari.",
+    no: "01",
+    title: "Menghadirkan solusi pengelolaan sampah yang terintegrasi",
+    desc: "Mengembangkan platform digital yang memudahkan masyarakat dalam mengakses layanan, informasi, dan berbagai solusi pengelolaan sampah secara efektif, transparan, dan berkelanjutan..",
   },
   {
-    icon: "ti-map-pin-off",
-    title: "Lokasi buang tak jelas",
-    desc: "Tak tahu TPS, TPS3R, atau bank sampah terdekat & apa yang diterima.",
+    no: "02",
+    title: "Meningkatkan partisipasi masyarakat",
+    desc: "Mendorong keterlibatan masyarakat dalam menerapkan kebiasaan memilah dan mengelola sampah melalui edukasi, inovasi, dan pengalaman digital yang mudah diakses",
   },
   {
-    icon: "ti-help-octagon",
-    title: "Tak ada kanal alternatif",
-    desc: "Saat angkut resmi terhambat, tak tahu harus menghubungi siapa.",
+    no: "03",
+    title: "Mendukung penerapan ekonomi sirkular",
+    desc: "Menciptakan nilai dari sampah melalui pemanfaatan kembali sumber daya, sistem apresiasi, serta kolaborasi dengan berbagai mitra untuk mendukung ekonomi yang berkelanjutan.",
   },
   {
-    icon: "ti-recycle-off",
-    title: "Minim pemilahan",
-    desc: "Sampah tercampur memperberat angkut & memperpendek umur TPA.",
+    no: "04",
+    title: "Memperkuat kolaborasi untuk keberlanjutan",
+    desc: "Membangun ekosistem yang menghubungkan masyarakat, pemerintah, komunitas, bank sampah, dan pelaku usaha dalam mewujudkan pengelolaan sampah yang lebih efektif dan berdampak.",
   },
 ];
 
 const loopSteps = [
   {
     no: "01",
-    icon: "ti-book-2",
     title: "Tahu",
     desc: "Edukasi singkat & decision tree memandu keputusanmu.",
+    cta: "Buka decision tree",
+    href: "/solusi",
   },
   {
     no: "02",
-    icon: "ti-scan",
     title: "Bertindak",
     desc: "Daftarkan penjemputan dengan bantuan AI Scanner.",
+    cta: "Daftarkan setoran",
+    href: "/setor",
   },
   {
     no: "03",
-    icon: "ti-chart-line",
     title: "Terukur",
     desc: "Luku Coin, kg CO₂ & rupiah dihitung dari setoran nyata.",
+    cta: "Lihat karbon tracking",
+    href: "/karbon",
   },
   {
     no: "04",
-    icon: "ti-gift",
     title: "Dihargai",
     desc: "Tukar Luku Coin jadi barang di marketplace.",
+    cta: "Buka marketplace",
+    href: "/marketplace",
   },
   {
     no: "05",
-    icon: "ti-recycle",
     title: "Sirkular",
     desc: "Barang itu terbuat dari sampah warga sendiri.",
+    cta: "Lihat produknya",
+    href: "/marketplace",
   },
-];
-
-const impactStats = [
-  { value: "12.480 kg", label: "Sampah tersetor warga" },
-  { value: "8,2 ton", label: "CO₂ terhemat" },
-  { value: "Rp 18,6 jt", label: "Nilai kembali ke warga" },
-  { value: "340+", label: "Warga aktif" },
 ];
 
 const badges = [
@@ -200,7 +215,6 @@ const badges = [
 
 const lessons = [
   {
-    icon: "ti-recycle",
     tag: "2 min baca",
     title: "Memilah 3 kategori dasar",
     desc: "Organik, anorganik, residu — mulai pemilahan dari sini.",
@@ -223,7 +237,6 @@ const lessons = [
     tip: "Cuci & keringkan yang daur ulang agar berat bersih dan nilainya tidak turun karena kotor.",
   },
   {
-    icon: "ti-bottle",
     tag: "2 min baca",
     title: "Kode plastik & nilainya",
     desc: "PET, HDPE, PP — mana yang bernilai jual tinggi.",
@@ -250,7 +263,6 @@ const lessons = [
     tip: "Lepas tutup & label, lalu remukkan botol agar hemat ruang dan tidak dihargai sebagai campuran.",
   },
   {
-    icon: "ti-droplet",
     tag: "2 min baca",
     title: "Siapkan sampah sebelum dijemput",
     desc: "Dicuci, dikeringkan, dipipihkan → berat bersih & nilai naik.",
@@ -299,6 +311,35 @@ const testimonials = [
     init: "SW",
     quote:
       "Gampang banget, tanpa daftar pun bisa lihat peta dan jadwal. Ibu-ibu di banjar saya sekarang pada pakai bareng.",
+  },
+];
+
+// Foto kegiatan pengangkutan. Judul & lokasi ini contoh — samakan dengan foto
+// yang benar-benar dipasang di /public/images.
+const gallery = [
+  {
+    img: "/images/kegiatan-pilah.jpg",
+    title: "Pemilahan di rumah",
+    meta: "Kelurahan Ubung",
+    alt: "Warga memilah sampah ke dalam wadah terpisah di rumah",
+  },
+  {
+    img: "/images/kegiatan-angkut.jpg",
+    title: "Truk masuk banjar",
+    meta: "Padangsambian",
+    alt: "Truk pengangkut sampah melintas di gang banjar",
+  },
+  {
+    img: "/images/kegiatan-timbang.jpg",
+    title: "Penimbangan setoran",
+    meta: "Bank Sampah Melati",
+    alt: "Petugas menimbang setoran sampah warga",
+  },
+  {
+    img: "/images/kegiatan-olah.jpg",
+    title: "Diolah jadi kompos",
+    meta: "TPS3R Sari Tani",
+    alt: "Sampah organik diolah menjadi kompos di TPS3R",
   },
 ];
 
@@ -370,9 +411,11 @@ const footerCols = [
 // In-page sections listed in the mobile sidebar for quick jumping around.
 const mobileLinks = [
   { href: "#beranda", label: "Beranda", icon: "ti-home" },
-  { href: "#layanan", label: "Layanan", icon: "ti-apps" },
+  { href: "#tentang", label: "Tentang Kami", icon: "ti-users-group" },
+  { href: "#visi-misi", label: "Visi & Misi", icon: "ti-target-arrow" },
   { href: "#cara-kerja", label: "Cara Kerja", icon: "ti-refresh" },
   { href: "#dampak", label: "Dampak", icon: "ti-chart-bar" },
+  { href: "#galeri", label: "Galeri Kegiatan", icon: "ti-photo" },
   { href: "#edukasi", label: "Edukasi", icon: "ti-book-2" },
   { href: "#faq", label: "FAQ", icon: "ti-help-circle" },
 ];
@@ -386,9 +429,35 @@ export default function LandingPage() {
   const [faqOpen, setFaqOpen] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeLesson, setActiveLesson] = useState<
-    (typeof lessons)[number] | null
-  >(null);
+  const [lesson, setLesson] = useState(0);
+  const [step, setStep] = useState(0);
+  const [stepPaused, setStepPaused] = useState(false);
+  const [promo, setPromo] = useState(0);
+  const [promoPaused, setPromoPaused] = useState(false);
+
+  // "Cara kerja" walks its own loop so the cycle tells itself, then hands over
+  // to the visitor on hover/focus and picks up again once they leave.
+  useEffect(() => {
+    if (stepPaused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const iv = setInterval(
+      () => setStep((s) => (s + 1) % loopSteps.length),
+      2800,
+    );
+    return () => clearInterval(iv);
+  }, [stepPaused]);
+
+  // Marketplace promo card rotates through real products, and hands control
+  // back the moment a visitor hovers or focuses it.
+  useEffect(() => {
+    if (promoPaused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const iv = setInterval(
+      () => setPromo((p) => (p + 1) % promoProducts.length),
+      3200,
+    );
+    return () => clearInterval(iv);
+  }, [promoPaused]);
 
   useEffect(() => {
     const yearStart = new Date(new Date().getFullYear(), 0, 1).getTime();
@@ -431,21 +500,6 @@ export default function LandingPage() {
       document.body.style.overflow = prev;
     };
   }, [menuOpen]);
-
-  // Edukasi detail modal: lock body scroll and close on Escape while open.
-  useEffect(() => {
-    if (!activeLesson) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveLesson(null);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [activeLesson]);
 
   const tonnesFmt = tonnes.toLocaleString("id-ID", {
     minimumFractionDigits: 1,
@@ -906,131 +960,123 @@ export default function LandingPage() {
         <Wave fill="text-page" />
       </section>
 
-      {/* ============ TRUST STRIP ============ */}
-      <section className="mx-auto -mt-2 max-w-[1320px] px-6">
-        <div className="flex flex-wrap items-center justify-center gap-x-9 gap-y-4 rounded-[22px] border border-line bg-white px-7 py-6 shadow-[0_16px_40px_rgba(14,61,36,.06)]">
-          <div className="flex items-center gap-3 pr-2">
-            <div className="flex -space-x-2.5">
-              {["KA", "RD", "SW", "WS"].map((in_, i) => (
-                <span
-                  key={in_}
-                  className={`grid h-9 w-9 place-items-center rounded-full border-2 border-white text-[11px] font-extrabold text-white ${["bg-primary", "bg-secondary", "bg-accent", "bg-deep"][i]}`}
-                >
-                  {in_}
-                </span>
-              ))}
-            </div>
-            <div>
-              <div className="flex items-center gap-1 text-accent">
-                {[0, 1, 2, 3, 4].map((s) => (
-                  <i key={s} className="ti ti-star-filled text-[13px]" />
-                ))}
-              </div>
-              <div className="text-[12.5px] font-semibold text-muted">
-                Dipercaya <strong className="text-deep">340+ warga</strong>{" "}
-                Denpasar
-              </div>
-            </div>
-          </div>
-          <span className="hidden h-9 w-px bg-line md:block" />
-          {[
-            { icon: "ti-shield-check", label: "Data terverifikasi timbangan" },
-            { icon: "ti-heart-handshake", label: "Bareng bank sampah lokal" },
-            { icon: "ti-leaf", label: "Ramah lingkungan & warga" },
-          ].map((t) => (
-            <span
-              key={t.label}
-              className="flex items-center gap-2 text-[13.5px] font-semibold text-muted"
-            >
-              <i className={`ti ${t.icon} text-[18px] text-secondary`} />{" "}
-              {t.label}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {/* ============ PROBLEM ============ */}
-      <section className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-5 pt-[70px]">
-        <div className="max-w-[640px]">
-          <Kicker>Masalah di lapangan</Kicker>
-          <h2 className={H2}>
-            Ketidakpastian bikin sampah menumpuk — dan nilainya hilang.
-          </h2>
-        </div>
-        <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-[18px]">
-          {problems.map((p, i) => (
-            <Reveal
-              key={p.title}
-              delay={(i % 4) * 80}
-              className="group rounded-[18px] border border-line bg-white p-[22px] transition hover:-translate-y-1 hover:border-line2 hover:shadow-[0_16px_40px_rgba(14,61,36,.08)]"
-            >
-              <span className="grid h-12 w-12 place-items-center rounded-[14px] bg-[#FBE9E7] text-[22px] text-danger transition group-hover:scale-105">
-                <i className={`ti ${p.icon}`} />
-              </span>
-              <div className="mt-4 text-[16px] font-bold text-deep">
-                {p.title}
-              </div>
-              <div className="mt-1.5 text-[14px] leading-[1.55] text-muted">
-                {p.desc}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ============ SERVICES ============ */}
+      {/* ============ ABOUT US ============ */}
       <section
-        id="layanan"
-        className="mx-auto max-w-[1320px] scroll-mt-20 px-6 py-[70px]"
+        id="tentang"
+        className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[60px] pt-[78px]"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-[600px]">
-            <Kicker>Layanan LULUKU</Kicker>
-            <h2 className={H2}>
-              Sembilan alat, satu tujuan: sampahmu terkelola benar.
-            </h2>
-          </div>
-          <Link
-            href="/solusi"
-            className="inline-flex items-center gap-2 rounded-full border border-line2 px-4 py-[11px] text-[14.5px] font-bold text-primary transition hover:bg-leaf"
-          >
-            Mulai dari decision tree <i className="ti ti-arrow-right" />
-          </Link>
-        </div>
-        <div className="mt-[38px] grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-[18px]">
-          {services.map((s, i) => (
-            <Reveal
-              key={s.name}
-              delay={(i % 4) * 80}
-              className="group relative overflow-hidden rounded-[20px] border border-line bg-white p-6 transition hover:-translate-y-1.5 hover:border-line2 hover:shadow-[0_20px_46px_rgba(14,61,36,.12)]"
-            >
-              <span
+        <div className="grid items-center gap-[clamp(44px,5vw,72px)] lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+          {/* — photo: drop the real file into /public/img — */}
+          <Reveal>
+            {/* Leaf-shaped photo (two opposite corners rounded), with a hairline
+                echo of the same shape offset behind it. */}
+            <div className="relative">
+              <div
                 aria-hidden
-                className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-leaf opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                className="absolute inset-0 -translate-x-4 translate-y-4 rounded-[96px_20px_96px_20px] border border-line2 md:rounded-[120px_24px_120px_24px]"
               />
-              {s.hot && (
-                <span className="absolute right-[18px] top-[18px] z-10 rounded-full bg-accent-soft px-[9px] py-1 text-[10.5px] font-extrabold tracking-[.05em] text-warn">
-                  FITUR UTAMA
-                </span>
-              )}
-              <span className="relative grid h-[54px] w-[54px] place-items-center rounded-[16px] bg-leaf text-[26px] text-primary transition group-hover:bg-primary group-hover:text-white">
-                <i className={`ti ${s.icon}`} />
-              </span>
-              <div className="relative mt-[18px] text-[18px] font-bold tracking-[-.01em] text-deep">
-                {s.name}
+              <div className="group relative aspect-[4/5] overflow-hidden rounded-[96px_20px_96px_20px] bg-leaf md:rounded-[120px_24px_120px_24px]">
+                <Photo
+                  src="/images/about-warga.jpg"
+                  alt="Warga Denpasar memilah sampah rumah tangga"
+                  sizes="(max-width:1024px) 100vw, 460px"
+                  imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]"
+                  fallback={<PhotoSlot label="about-warga.jpg" />}
+                />
               </div>
-              <div className="relative mt-2 text-[14px] leading-[1.55] text-muted">
-                {s.desc}
-              </div>
-              <Link
-                href={s.href}
-                className="relative mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-secondary"
+            </div>
+            <div className="mt-9 flex flex-wrap items-baseline gap-x-7 gap-y-2 text-[13px] text-muted"></div>
+          </Reveal>
+
+          {/* — story — */}
+          <div>
+            <Kicker>Tentang LULUKU</Kicker>
+            <h2 className={H2}>
+              Bumi tidak pernah meminta banyak. Hanya sedikit lebih banyak
+              kepedulian.
+            </h2>
+            <p className="mt-5 text-[16.5px] leading-[1.7] text-muted">
+              LULUKU hadir karena kami percaya bahwa perubahan besar dimulai
+              dari kebiasaan kecil dan setiap orang ingin berkontribusi menjaga
+              lingkungan, hanya saja tidak selalu tahu harus memulai dari mana.
+              Sampah yang menumpuk bukan hanya tentang limbah, tetapi juga
+              tentang kesempatan yang terlewat untuk menciptakan perubahan.
+            </p>
+            <p className="mt-5 text-[16.5px] leading-[1.7] text-muted">
+              Melalui teknologi, kami ingin menjadikan pengelolaan sampah lebih
+              mudah, lebih transparan, dan lebih bermanfaat bagi masyarakat.
+              Karena setiap langkah kecil yang dilakukan bersama akan membawa
+              dampak besar bagi masyarakat sekaligus demi lingkungan yang lebih
+              berkelanjutan.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ VISI & MISI ============ */}
+      <section
+        id="visi-misi"
+        className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[76px] pt-[26px]"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-[620px]">
+            <Kicker>Tujuan LULUKU</Kicker>
+            <h2 className={H2}>Visi yang jelas, misi yang Lorem Ipsum.</h2>
+          </div>
+        </div>
+
+        <div className="mt-[38px] grid gap-[18px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
+          {/* — VISI — */}
+          <Reveal className="relative overflow-hidden rounded-[24px] bg-deep p-[clamp(28px,3.4vw,44px)]">
+            <Photo
+              src="/images/visi.jpg"
+              alt=""
+              sizes="(max-width:1024px) 100vw, 620px"
+              imgClassName="opacity-25"
+              fallback={null}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-[linear-gradient(160deg,rgba(14,61,36,.86),rgba(11,26,20,.96))]"
+            />
+
+            <div className="relative flex h-full flex-col">
+              <Kicker tone="dark">Visi</Kicker>
+              <p className="mt-7 text-[clamp(20px,2.1vw,26px)] font-extrabold leading-[1.35] tracking-[-.02em] text-white">
+                Menjadi platform pengelolaan sampah yang menghubungkan
+                masyarakat, teknologi, dan keberlanjutan untuk menciptakan
+                lingkungan yang lebih bersih serta ekonomi sirkular yang memberi
+                manfaat bagi semua.
+              </p>
+            </div>
+          </Reveal>
+
+          {/* — MISI — */}
+          <div className="flex flex-col lg:pl-2">
+            <div className="flex items-center gap-3.5 pb-2">
+              <Kicker>Misi</Kicker>
+              <span aria-hidden className="h-px flex-1 bg-line" />
+            </div>
+            {misi.map((m, i) => (
+              <Reveal
+                key={m.no}
+                delay={(i % 4) * 80}
+                className="group flex flex-1 items-start gap-5 border-b border-line py-5 last:border-b-0"
               >
-                Buka {s.tag}{" "}
-                <i className="ti ti-arrow-narrow-right transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Reveal>
-          ))}
+                <span className="mt-[3px] text-[12.5px] font-extrabold tracking-[.08em] text-soft transition-colors group-hover:text-accent">
+                  {m.no}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[16.5px] font-bold tracking-[-.01em] text-deep">
+                    {m.title}
+                  </div>
+                  <p className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">
+                    {m.desc}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -1041,44 +1087,79 @@ export default function LandingPage() {
       >
         {/* soft wave: light page dips down into the mint band */}
         <Wave fill="text-page" edge="top" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-20 top-10 h-64 w-64 animate-blob bg-secondary/15 blur-[70px]"
-        />
         <div className="relative mx-auto max-w-[1320px] px-6 py-[80px]">
-          <div className="mx-auto max-w-[680px] text-center">
-            <div className="flex justify-center">
-              <Kicker>Lingkaran tertutup</Kicker>
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="max-w-[620px]">
+              <Kicker>Cara kerja</Kicker>
+              <h2 className={H2}>
+                Begini LULUKU bekerja — lima langkah, satu lingkaran.
+              </h2>
             </div>
-            <h2 className={H2}>
-              Bukan sekadar aplikasi — sebuah siklus yang tertutup penuh.
-            </h2>
-            <p className="mt-3.5 text-[16px] text-[#3E5B4C]">
-              Setiap Luku Coin selalu bisa ditelusuri ke sampah nyata yang
-              benar-benar diangkut.
-            </p>
           </div>
-          <div className="mt-11 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
-            {loopSteps.map((l, i) => (
-              <Reveal
-                key={l.no}
-                delay={(i % 4) * 80}
-                className="group relative rounded-[20px] border border-[#D2E6DA] bg-white p-[26px_20px] text-center transition hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(14,61,36,.1)]"
-              >
-                <div className="text-[13px] font-extrabold tracking-[.05em] text-accent">
-                  {l.no}
-                </div>
-                <span className="mx-auto mt-3.5 grid h-16 w-16 place-items-center rounded-[20px] bg-deep text-[28px] text-mint transition group-hover:scale-105">
-                  <i className={`ti ${l.icon}`} />
-                </span>
-                <div className="mt-4 text-[19px] font-extrabold text-deep">
-                  {l.title}
-                </div>
-                <div className="mt-[7px] text-[13.5px] leading-[1.5] text-muted">
-                  {l.desc}
-                </div>
-              </Reveal>
-            ))}
+
+          {/* Steps sit on one continuous hairline: cells carry their own top
+              border and butt together (no gap), so the rule reads unbroken.
+              The green fill travels that rule as the active step advances. */}
+          <div
+            className="mt-12 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5"
+            onMouseLeave={() => setStepPaused(false)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                setStepPaused(false);
+            }}
+          >
+            {loopSteps.map((l, i) => {
+              const reached = i <= step;
+              const current = i === step;
+              return (
+                <Reveal
+                  key={l.no}
+                  delay={(i % 5) * 80}
+                  className="relative border-t border-line2 md:pr-7"
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute -top-px left-0 h-px w-full origin-left bg-primary transition-transform duration-500 ease-out ${reached ? "scale-x-100" : "scale-x-0"}`}
+                  />
+                  <span
+                    aria-hidden
+                    className={`absolute -top-[5px] left-0 h-2.5 w-2.5 rounded-full border-2 border-leaf transition-all duration-300 ${reached ? "bg-primary" : "bg-line2"} ${current ? "ring-4 ring-primary/15" : ""}`}
+                  />
+                  <Link
+                    href={l.href}
+                    aria-current={current ? "step" : undefined}
+                    onMouseEnter={() => {
+                      setStepPaused(true);
+                      setStep(i);
+                    }}
+                    onFocus={() => {
+                      setStepPaused(true);
+                      setStep(i);
+                    }}
+                    className="group block pb-7 pt-6"
+                  >
+                    <div
+                      className={`text-[12.5px] font-extrabold tracking-[.08em] transition-colors duration-300 ${current ? "text-primary" : "text-soft"}`}
+                    >
+                      {l.no}
+                    </div>
+                    <div className="mt-2.5 text-[19px] font-extrabold tracking-[-.01em] text-deep transition-colors group-hover:text-primary">
+                      {l.title}
+                    </div>
+                    <p className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">
+                      {l.desc}
+                    </p>
+                    {/* fixed height keeps the row from shifting as it reveals */}
+                    <span
+                      className={`mt-3 flex h-[22px] items-center gap-1.5 text-[13px] font-bold text-primary transition-opacity duration-300 ${current ? "opacity-100" : "opacity-0"}`}
+                    >
+                      {l.cta}
+                      <i className="ti ti-arrow-narrow-right transition-transform group-hover:translate-x-1" />
+                    </span>
+                  </Link>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1105,21 +1186,6 @@ export default function LandingPage() {
               itulah yang membuat ekonomi LULUKU kredibel dan tidak bisa
               diakali.
             </p>
-            <div className="mt-8 grid max-w-[460px] grid-cols-2 gap-4">
-              {impactStats.map((i) => (
-                <div
-                  key={i.label}
-                  className="rounded-[16px] border border-white/10 bg-white/[.05] p-[18px] transition hover:border-mint/25 hover:bg-white/[.08]"
-                >
-                  <div className="text-[26px] font-extrabold leading-[1.1] tracking-[-.02em] text-accent">
-                    {i.value}
-                  </div>
-                  <div className="mt-[5px] text-[13px] text-[#B9D2C4]">
-                    {i.label}
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
 
           <Reveal className="rounded-[24px] border border-mint/20 bg-[linear-gradient(160deg,#166043,#0B3220)] p-7 shadow-[0_30px_70px_rgba(0,0,0,.35)]">
@@ -1179,46 +1245,122 @@ export default function LandingPage() {
       </section>
 
       {/* ============ TESTIMONIALS ============ */}
-      <section className="mx-auto max-w-[1320px] scroll-mt-20 px-6 py-[78px]">
-        <div className="mx-auto max-w-[640px] text-center">
-          <div className="flex justify-center">
-            <Kicker>Cerita warga</Kicker>
+      <section className="scroll-mt-20 py-[78px]">
+        <div className="mx-auto max-w-[1320px] px-6">
+          <div className="mx-auto max-w-[640px] text-center">
+            <div className="flex justify-center">
+              <Kicker>Cerita warga</Kicker>
+            </div>
+            <h2 className={H2}>
+              Sudah jadi kebiasaan baik keluarga di Denpasar.
+            </h2>
+            <p className="mt-3.5 text-[16px] text-muted">
+              Dari ibu rumah tangga sampai anak muda — memilah kini terasa mudah
+              dan berarti.
+            </p>
           </div>
-          <h2 className={H2}>
-            Sudah jadi kebiasaan baik keluarga di Denpasar.
-          </h2>
-          <p className="mt-3.5 text-[16px] text-muted">
-            Dari ibu rumah tangga sampai anak muda — memilah kini terasa mudah
-            dan berarti.
-          </p>
         </div>
-        <div className="mt-11 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px]">
-          {testimonials.map((t, i) => (
-            <Reveal
-              key={t.name}
-              delay={(i % 3) * 90}
-              className="relative rounded-[20px] border border-line bg-white p-7 transition hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(14,61,36,.1)]"
-            >
-              <i className="ti ti-quote absolute right-6 top-5 text-[38px] text-leaf" />
-              <div className="relative flex items-center gap-1 text-accent">
-                {[0, 1, 2, 3, 4].map((s) => (
-                  <i key={s} className="ti ti-star-filled text-[15px]" />
-                ))}
-              </div>
-              <p className="relative mt-4 text-[15.5px] leading-[1.65] text-ink">
-                “{t.quote}”
-              </p>
-              <div className="relative mt-6 flex items-center gap-3 border-t border-divide pt-5">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-white">
-                  {t.init}
-                </span>
-                <div>
-                  <div className="text-[14.5px] font-bold text-deep">
-                    {t.name}
-                  </div>
-                  <div className="text-[12.5px] text-muted">{t.area}</div>
+
+        {/* Full-bleed marquee: cards slide off both edges instead of stopping
+            at the container. The mask feathers those edges; hover/focus pauses
+            it so a quote can actually be read. */}
+        <Reveal className="group relative mt-11 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          <div className="flex w-max animate-marquee group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+            {[0, 1, 2, 3].map((copy) =>
+              testimonials.map((t) => (
+                <div
+                  key={`${t.name}-${copy}`}
+                  aria-hidden={copy > 0}
+                  className="w-[min(86vw,380px)] flex-none pr-[18px]"
+                >
+                  <figure className="flex h-full flex-col rounded-[20px] border border-line bg-white p-7">
+                    <div
+                      role="img"
+                      aria-label="Lima dari lima bintang"
+                      className="flex items-center gap-1 text-accent"
+                    >
+                      {[0, 1, 2, 3, 4].map((s) => (
+                        <i
+                          key={s}
+                          aria-hidden
+                          className="ti ti-star-filled text-[14px]"
+                        />
+                      ))}
+                    </div>
+                    <blockquote className="mt-4 text-[15.5px] leading-[1.65] text-ink">
+                      “{t.quote}”
+                    </blockquote>
+                    <figcaption className="mt-auto flex items-center gap-3 border-t border-divide pt-5">
+                      <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-primary text-[14px] font-extrabold text-white">
+                        {t.init}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-bold text-deep">
+                          {t.name}
+                        </div>
+                        <div className="text-[12.5px] text-muted">{t.area}</div>
+                      </div>
+                    </figcaption>
+                  </figure>
                 </div>
-              </div>
+              )),
+            )}
+          </div>
+        </Reveal>
+      </section>
+
+      {/* ============ GALERI KEGIATAN ============ */}
+      <section
+        id="galeri"
+        className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[78px] pt-2"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-[620px]">
+            <Kicker>Dokumentasi Kegiatan</Kicker>
+            <h2 className={H2}>
+              Pengangkutan yang benar-benar jalan, tiap minggu.
+            </h2>
+          </div>
+        </div>
+
+        {/* Photos carry the section: no chrome, and hovering one warms its
+            colour, pushes in slightly, and draws the amber rule. */}
+        <div className="mt-[38px] grid grid-cols-2 items-start gap-4 lg:grid-cols-4 lg:gap-5">
+          {gallery.map((g, i) => (
+            <Reveal
+              key={g.title}
+              delay={(i % 4) * 80}
+              className={i % 2 === 1 ? "lg:mt-12" : ""}
+            >
+              <figure className="group relative aspect-[4/5] overflow-hidden rounded-[18px] bg-leaf">
+                <Photo
+                  src={g.img}
+                  alt={g.alt}
+                  sizes="(max-width:1024px) 50vw, 300px"
+                  imgClassName="saturate-[.82] transition-all duration-700 ease-out group-hover:scale-[1.07] group-hover:saturate-100"
+                  fallback={
+                    <PhotoSlot
+                      label={g.img.slice(g.img.lastIndexOf("/") + 1)}
+                    />
+                  }
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(180deg,transparent_42%,rgba(11,26,20,.82))]"
+                />
+                <figcaption className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
+                  <span
+                    aria-hidden
+                    className="block h-[2px] w-0 rounded-full bg-accent transition-all duration-500 ease-out group-hover:w-9"
+                  />
+                  <div className="mt-2.5 text-[14.5px] font-bold text-white">
+                    {g.title}
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[#B9D2C4]">
+                    {g.meta}
+                  </div>
+                </figcaption>
+              </figure>
             </Reveal>
           ))}
         </div>
@@ -1263,32 +1405,68 @@ export default function LandingPage() {
                 </span>
               </Link>
             </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] border border-[#D2E6DA] shadow-[0_18px_44px_rgba(14,61,36,.12)]">
-              <Photo
-                src="/images/marketplace-promo.jpg"
-                alt="Aneka produk daur ulang buatan warga"
-                sizes="(max-width:768px) 100vw, 460px"
-                fallback={
-                  <div className="flex h-full w-full flex-wrap content-center justify-center gap-3 bg-[linear-gradient(135deg,#F3F9F5,#E7F1EA)] p-5">
-                    {[
-                      "ti-basket",
-                      "ti-plant",
-                      "ti-flower",
-                      "ti-wallet",
-                      "ti-bottle",
-                      "ti-wall",
-                    ].map((ic) => (
-                      <span
-                        key={ic}
-                        className="grid h-[74px] w-[74px] place-items-center rounded-[18px] border border-[#D2E6DA] bg-white text-[30px] text-primary shadow-[0_10px_24px_rgba(14,61,36,.08)] transition-transform duration-300 hover:-translate-y-1.5 hover:rotate-3"
-                      >
-                        <i className={`ti ${ic}`} />
-                      </span>
-                    ))}
+            {/* Promo card: real products fade in turn; the whole card opens
+                the marketplace. Rotation pauses while it is hovered/focused. */}
+            <Link
+              href="/marketplace"
+              aria-label="Jelajahi Marketplace LULUKU"
+              onMouseEnter={() => setPromoPaused(true)}
+              onMouseLeave={() => setPromoPaused(false)}
+              onFocus={() => setPromoPaused(true)}
+              onBlur={() => setPromoPaused(false)}
+              className="group block overflow-hidden rounded-[22px] border border-[#D2E6DA] bg-white shadow-[0_18px_44px_rgba(14,61,36,.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_56px_rgba(14,61,36,.18)]"
+            >
+              <div className="relative aspect-[4/3] overflow-hidden bg-leaf">
+                {promoProducts.map((p, i) => (
+                  <div
+                    key={p.name}
+                    aria-hidden={i !== promo}
+                    className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === promo ? "opacity-100" : "opacity-0"}`}
+                  >
+                    <Photo
+                      src={p.img}
+                      alt={p.name}
+                      sizes="(max-width:768px) 100vw, 460px"
+                      imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+                      fallback={<PhotoSlot label={p.name} />}
+                    />
                   </div>
-                }
-              />
-            </div>
+                ))}
+                {/* scrim keeps the caption readable over any photo */}
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(180deg,transparent,rgba(11,26,20,.8))]"
+                />
+                <div
+                  key={promoProducts[promo].name}
+                  className="absolute inset-x-0 bottom-0 flex animate-fade items-end justify-between gap-3 p-5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[16px] font-bold text-white">
+                      {promoProducts[promo].name}
+                    </div>
+                    <div className="mt-0.5 truncate text-[12.5px] text-[#B9D2C4]">
+                      {promoProducts[promo].partner}
+                    </div>
+                  </div>
+                  <span className="flex-none rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-extrabold text-warn">
+                    {promoProducts[promo].coin} koin
+                  </span>
+                </div>
+              </div>
+              {/* which product is showing, and that they rotate */}
+              <div
+                aria-hidden
+                className="flex items-center justify-center gap-1.5 py-3.5"
+              >
+                {promoProducts.map((p, i) => (
+                  <span
+                    key={p.name}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${i === promo ? "w-5 bg-primary" : "w-1.5 bg-line2"}`}
+                  />
+                ))}
+              </div>
+            </Link>
           </div>
         </Reveal>
       </section>
@@ -1298,147 +1476,102 @@ export default function LandingPage() {
         id="edukasi"
         className="mx-auto max-w-[1320px] scroll-mt-20 px-6 py-[80px]"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-[600px]">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-[620px]">
             <Kicker>Pusat edukasi</Kicker>
             <h2 className={H2}>
               Bacaan singkat &lt; 2 menit yang langsung bisa dipakai.
             </h2>
           </div>
-          <a
-            href="#edukasi"
-            className="inline-flex items-center gap-2 rounded-full border border-line2 bg-white px-4 py-[11px] text-[14.5px] font-bold text-primary transition hover:border-secondary"
-          >
-            Semua modul <i className="ti ti-arrow-right" />
-          </a>
         </div>
-        <div className="mt-[38px] grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-[18px]">
-          {lessons.map((l, i) => (
-            <Reveal key={l.title} delay={(i % 4) * 80}>
-              <button
-                type="button"
-                onClick={() => setActiveLesson(l)}
-                aria-label={`Baca: ${l.title}`}
-                className="group block h-full w-full cursor-pointer rounded-[20px] border border-line bg-white p-6 text-left transition hover:-translate-y-1.5 hover:border-line2 hover:shadow-[0_20px_46px_rgba(14,61,36,.12)]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="grid h-[48px] w-[48px] place-items-center rounded-[14px] bg-leaf text-[23px] text-primary transition group-hover:bg-primary group-hover:text-white">
-                    <i className={`ti ${l.icon}`} />
-                  </span>
-                  <span className="rounded-full bg-[#F1F6F3] px-2.5 py-[5px] text-[12px] font-bold text-muted">
-                    {l.tag}
-                  </span>
-                </div>
-                <div className="mt-[18px] text-[17px] font-bold tracking-[-.01em] text-deep">
-                  {l.title}
-                </div>
-                <div className="mt-[7px] text-[14px] leading-[1.55] text-muted">
-                  {l.desc}
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-secondary">
-                  Baca{" "}
-                  <i className="ti ti-arrow-narrow-right transition-transform group-hover:translate-x-1" />
-                </span>
-              </button>
-            </Reveal>
-          ))}
-        </div>
-      </section>
 
-      {/* ============ EDUKASI DETAIL MODAL ============ */}
-      {activeLesson && (
-        <div
-          onClick={() => setActiveLesson(null)}
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-deep/55 backdrop-blur-sm animate-fade sm:items-center sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeLesson.title}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[26px] bg-white shadow-[0_40px_100px_rgba(14,61,36,.4)] sm:rounded-[26px]"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveLesson(null)}
-              aria-label="Tutup"
-              className="absolute right-4 top-4 z-10 grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-white/90 text-[20px] text-deep shadow-md backdrop-blur transition hover:bg-danger hover:text-white"
+        {/* Pick a lesson on the left, read it on the right. */}
+        <div className="mt-[38px] grid items-start gap-[clamp(28px,4vw,56px)] lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+          <div className="flex flex-col">
+            {lessons.map((l, i) => {
+              const current = i === lesson;
+              return (
+                <Reveal
+                  key={l.title}
+                  delay={(i % 3) * 80}
+                  className="relative border-b border-line last:border-b-0"
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute inset-y-4 left-0 w-[2px] rounded-full bg-primary transition-opacity duration-300 ${current ? "opacity-100" : "opacity-0"}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setLesson(i)}
+                    aria-current={current}
+                    className="group flex w-full cursor-pointer items-baseline gap-4 py-5 pl-4 text-left"
+                  >
+                    <span
+                      className={`text-[12.5px] font-extrabold tracking-[.08em] transition-colors duration-300 ${current ? "text-primary" : "text-soft"}`}
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block text-[16.5px] font-bold tracking-[-.01em] transition-colors duration-300 ${current ? "text-primary" : "text-deep group-hover:text-primary"}`}
+                      >
+                        {l.title}
+                      </span>
+                      <span className="mt-1 block text-[13.5px] leading-[1.55] text-muted">
+                        {l.desc}
+                      </span>
+                    </span>
+                  </button>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          {/* Detail of the selected lesson, fading in as the pick changes. */}
+          <Reveal>
+            <div
+              key={lessons[lesson].title}
+              className="animate-fade rounded-[24px] border border-line bg-white p-[clamp(24px,3vw,38px)]"
             >
-              <i className="ti ti-x" />
-            </button>
-
-            <div className="p-6 sm:p-7">
-              <div className="flex items-center gap-3.5 pr-10">
-                <span className="grid h-[54px] w-[54px] flex-none place-items-center rounded-[16px] bg-leaf text-[26px] text-primary">
-                  <i className={`ti ${activeLesson.icon}`} />
-                </span>
-                <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F6F3] px-2.5 py-[4px] text-[11.5px] font-bold text-muted">
-                    <i className="ti ti-clock text-[13px] text-secondary" />{" "}
-                    {activeLesson.tag}
-                  </span>
-                  <h3 className="mt-1.5 text-[22px] font-extrabold leading-[1.15] tracking-[-.02em] text-deep">
-                    {activeLesson.title}
-                  </h3>
-                </div>
-              </div>
-
-              <p className="mt-4 text-[14.5px] leading-[1.65] text-ink">
-                {activeLesson.intro}
+              <span className="text-[12px] font-bold uppercase tracking-[.08em] text-soft">
+                {lessons[lesson].tag}
+              </span>
+              <h3 className="mt-2.5 text-[clamp(20px,2vw,24px)] font-extrabold leading-[1.2] tracking-[-.02em] text-deep">
+                {lessons[lesson].title}
+              </h3>
+              <p className="mt-3 text-[14.5px] leading-[1.7] text-muted">
+                {lessons[lesson].intro}
               </p>
 
-              <div className="mt-5 flex flex-col gap-2.5">
-                {activeLesson.points.map((p) => (
-                  <div
-                    key={p.t}
-                    className="flex gap-3 rounded-[14px] border border-line bg-leaf/50 p-3.5"
-                  >
-                    <span className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-full bg-primary text-[13px] text-white">
-                      <i className="ti ti-check" />
-                    </span>
-                    <div>
-                      <div className="text-[14px] font-bold text-deep">
-                        {p.t}
-                      </div>
-                      <div className="mt-0.5 text-[13px] leading-[1.55] text-muted">
-                        {p.d}
-                      </div>
+              <div className="mt-6 flex flex-col">
+                {lessons[lesson].points.map((p) => (
+                  <div key={p.t} className="border-t border-line py-3.5">
+                    <div className="text-[14px] font-bold text-deep">{p.t}</div>
+                    <div className="mt-0.5 text-[13px] leading-[1.55] text-muted">
+                      {p.d}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 flex gap-2.5 rounded-[14px] border border-warn-line bg-accent-soft px-4 py-3.5">
-                <i className="ti ti-bulb text-[18px] text-warn" />
-                <p className="text-[13.5px] leading-[1.55] text-warn">
-                  <strong className="font-extrabold">Tips:</strong>{" "}
-                  {activeLesson.tip}
-                </p>
-              </div>
+              <p className="mt-5 border-l-2 border-accent pl-4 text-[13.5px] leading-[1.6] text-muted">
+                <strong className="font-extrabold text-deep">Tips:</strong>{" "}
+                {lessons[lesson].tip}
+              </p>
 
-              <div className="mt-5 flex gap-2.5">
-                <Link
-                  href="/bot"
-                  onClick={() => setActiveLesson(null)}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[13px] text-[15px] font-bold text-[#F4F1E9] opacity-100 shadow-[0_10px_24px_rgba(27,94,58,.28)] transition hover:-translate-y-0.5 hover:bg-deep"
-                >
-                  <i className="ti ti-robot text-[#F4F1E9]" />
-                  <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
-                    Tanya Luku Bot
-                  </span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setActiveLesson(null)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-line2 bg-white px-5 py-[13px] text-[15px] font-bold text-primary transition hover:bg-leaf"
-                >
-                  Tutup
-                </button>
-              </div>
+              <Link
+                href="/bot"
+                className="group mt-7 inline-flex items-center gap-2.5 rounded-2xl bg-primary px-6 py-[13px] text-[15px] font-bold text-[#F4F1E9] shadow-[0_10px_24px_rgba(27,94,58,.24)] transition duration-300 hover:-translate-y-0.5 hover:bg-deep active:scale-[.97]"
+              >
+                <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
+                  Tanya Luku Bot
+                </span>
+                <i className="ti ti-arrow-right text-[#F4F1E9] transition-transform group-hover:translate-x-1" />
+              </Link>
             </div>
-          </div>
+          </Reveal>
         </div>
-      )}
+      </section>
 
       {/* ============ CTA ============ */}
       <section className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[82px] pt-2">

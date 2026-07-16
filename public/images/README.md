@@ -9,10 +9,30 @@ terkompres < 300 KB. Foto lanskap penuh sebaiknya < 500 KB.
 
 ## Landing page
 
-| File                              | Dipakai di            | Rasio / ukuran ideal      |
-| --------------------------------- | --------------------- | ------------------------- |
-| `hero.jpg`                        | Latar hero (atas)     | 16:9, ~1920×1080, gelap   |
-| `marketplace-promo.jpg`           | Section marketplace   | 4:3, ~920×690             |
+| File                   | Dipakai di                        | Rasio / ukuran ideal    |
+| ---------------------- | --------------------------------- | ----------------------- |
+| `hero.jpg` ¹           | Latar hero (atas)                 | 16:9, ~1920×1080, gelap |
+| `about-warga.jpg`      | Foto utama section "Tentang Kami" | 4:5 potret, ~800×1000   |
+| `visi.jpg`             | Latar panel "Visi" (di balik scrim gelap) | lanskap, ~1200×800 |
+| `kegiatan-pilah.jpg`   | Galeri "Dari lapangan" — foto 1   | 4:5 potret, ~700×875    |
+| `kegiatan-angkut.jpg`  | Galeri "Dari lapangan" — foto 2   | 4:5 potret, ~700×875    |
+| `kegiatan-timbang.jpg` | Galeri "Dari lapangan" — foto 3   | 4:5 potret, ~700×875    |
+| `kegiatan-olah.jpg`    | Galeri "Dari lapangan" — foto 4   | 4:5 potret, ~700×875    |
+
+¹ `hero.jpg` dibaca dari **`public/img/hero.jpg`** (folder `img`, bukan
+`images`) — file lamanya memang ada di sana. Sisanya dari `public/images/`.
+
+> **`about-warga.jpg`** dipotong dengan mask berbentuk daun (dua sudut
+> membulat besar), jadi pilih foto dengan subjek di tengah dan beri ruang di
+> keempat sudut. **`visi.jpg`** tampil 25% di balik scrim hijau gelap — pilih
+> foto berbentuk jelas, bukan yang penuh detail halus.
+>
+> Foto **galeri kegiatan** punya scrim gelap di bagian bawah untuk judul —
+> hindari foto yang bagian bawahnya justru jadi subjek utama. Judul & lokasi
+> tiap foto diatur di array `gallery` dalam `src/app/landing.tsx`.
+>
+> Section **Marketplace** di landing tidak lagi punya slot foto sendiri: kartunya
+> memutar foto produk dari tabel di bawah (lima produk pertama).
 
 ## Marketplace (kartu + detail)
 

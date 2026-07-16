@@ -120,6 +120,20 @@ a:hover {
   }
 }
 
+/* Endlessly sliding marquee (testimonials). The track holds four copies of the
+   list, so shifting left by exactly one copy (25%) lands on an identical frame
+   and the loop has no visible seam. Slides must be equal width and use padding
+   rather than flex `gap`, otherwise the 25% stops matching one copy and the
+   seam jumps. translate3d keeps it on the compositor. */
+@keyframes lkmarquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-25%, 0, 0);
+  }
+}
+
 /* Expose the reveal animation + spin/scan/float as Tailwind `animate-*` utilities. */
 @theme {
   --animate-fade: lkfade 0.3s ease;
@@ -129,6 +143,7 @@ a:hover {
   --animate-float: lkfloat 7s ease-in-out infinite;
   --animate-float-slow: lkfloat 11s ease-in-out infinite;
   --animate-blob: lkblob 16s ease-in-out infinite;
+  --animate-marquee: lkmarquee 30s linear infinite;
 }
 
 /* Hide scrollbars on horizontal chip/carousel rows while keeping them scrollable. */
