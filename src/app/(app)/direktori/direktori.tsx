@@ -61,7 +61,7 @@ export default function DirektoriPage() {
             type="button"
             onClick={() => setActive(d)}
             aria-label={`Lihat detail ${d.name}`}
-            className="group flex w-full flex-col rounded-2xl border border-line bg-white p-[18px] text-left transition hover:-translate-y-0.5 hover:border-secondary hover:shadow-[0_14px_34px_rgba(14,61,36,.1)]"
+            className="group flex w-full flex-col rounded-2xl border border-line bg-white p-[18px] text-left transition hover:-translate-y-0.5 hover:border-secondary hover:shadow-[0_14px_34px_rgba(39,51,56,.1)]"
           >
             <div className="flex items-start gap-[11px]">
               <span className="grid h-[42px] w-[42px] flex-none place-items-center rounded-[11px] text-[20px] text-white" style={{ background: d.catColor }}>
@@ -113,7 +113,7 @@ export default function DirektoriPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[26px] bg-white shadow-[0_40px_100px_rgba(14,61,36,.4)] sm:rounded-[26px]"
+            className="relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[26px] bg-white shadow-[0_40px_100px_rgba(39,51,56,.4)] sm:rounded-[26px]"
           >
             <button
               type="button"
@@ -168,7 +168,7 @@ export default function DirektoriPage() {
                   href={active.waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(27,94,58,.28)] transition hover:-translate-y-0.5 hover:bg-deep"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(43,87,72,.28)] transition hover:-translate-y-0.5 hover:bg-deep"
                 >
                   <i className="ti ti-brand-whatsapp text-[18px]" /> Chat WhatsApp
                 </a>

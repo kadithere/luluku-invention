@@ -79,7 +79,7 @@ export default function SolusiPage() {
             </div>
           </div>
           <div className="p-[22px]">
-            <div className="text-[14.5px] leading-[1.6] text-[#3E5B4C]">{tr.desc}</div>
+            <div className="text-[14.5px] leading-[1.6] text-muted">{tr.desc}</div>
             {tr.note && (
               <div className="mt-3.5 flex gap-2 rounded-[11px] border border-warn-line bg-warn-bg px-3.5 py-3 text-[13px] text-warn">
                 <i className="ti ti-bulb text-[16px]" />

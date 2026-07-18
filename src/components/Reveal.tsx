@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ElementType } from "react";
+import { useEffect, useRef, type CSSProperties, type ElementType } from "react";
 
-// Lightweight scroll-reveal (fade + rise), a dependency-free stand-in for AOS.
-// Content becomes visible as soon as it enters the viewport; if IntersectionObserver
-// is unavailable it shows immediately so nothing ever stays hidden.
+// Scroll-reveal (fade + rise), driven by GSAP ScrollTrigger so trigger points
+// stay in sync with the landing's ScrollSmoother. The element renders with
+// `opacity-0`; once GSAP loads, its inline styles take over (inline always
+// beats the class) and animate the reveal the first time the element scrolls
+// into view. If GSAP can't run (reduced motion, import failure), the class is
+// dropped straight on the DOM node so nothing ever stays hidden.
+// `clearProps: "transform"` after the tween keeps hover utilities (lift /
+// translate) working; inline opacity stays so the class never re-hides it.
 export default function Reveal({
   children,
   delay = 0,
@@ -19,39 +24,52 @@ export default function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      const t = setTimeout(() => setShown(true), 0);
-      return () => clearTimeout(t);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.classList.remove("opacity-0");
+      return;
     }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -80px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    let cancelled = false;
+    let ctx: { revert(): void } | null = null;
+    (async () => {
+      try {
+        const gsap = (await import("gsap")).default;
+        const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        ctx = gsap.context(() => {
+          gsap.fromTo(
+            el,
+            { autoAlpha: 0, y: 28 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.75,
+              delay: delay / 1000,
+              ease: "power2.out",
+              clearProps: "transform",
+              scrollTrigger: { trigger: el, start: "top 88%", once: true },
+            },
+          );
+        }, el);
+      } catch {
+        if (!cancelled) el.classList.remove("opacity-0");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
+  }, [delay]);
 
   return (
     <Tag
       ref={ref}
-      className={className}
-      style={{
-        ...style,
-        opacity: shown ? 1 : 0,
-        // Once revealed, leave transform unset so hover utilities (e.g. lift) work.
-        transform: shown ? undefined : "translateY(16px)",
-        transition: `opacity .6s ease ${delay}ms, transform .6s ease ${delay}ms`,
-      }}
+      className={`${className ?? ""} opacity-0`.trim()}
+      style={style}
     >
       {children}
     </Tag>

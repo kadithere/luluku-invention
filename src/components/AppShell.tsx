@@ -76,7 +76,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-page">
       {/* ---------- DESKTOP TOP NAV ---------- */}
       <nav className="sticky top-0 z-40 hidden border-b border-line bg-white/95 backdrop-blur-[10px] lg:block">
-        <div className="mx-auto flex h-[66px] max-w-[1240px] items-center gap-5 px-5">
+        <div className="mx-auto flex h-[66px] max-w-[1872px] items-center gap-5 px-6">
           <Link href="/" aria-label="Kembali ke halaman utama LULUKU" className="flex items-center gap-[9px]">
             <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-primary text-[18px] text-white">
               <i className="ti ti-recycle" />
@@ -111,7 +111,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 Lainnya <i className="ti ti-chevron-down text-[14px]" />
               </button>
               {moreOpen && (
-                <div className="absolute left-0 top-[calc(100%+10px)] z-[60] w-[280px] rounded-[14px] border border-line bg-white p-2 shadow-[0_24px_60px_rgba(14,61,36,.16)]">
+                <div className="absolute left-0 top-[calc(100%+10px)] z-[60] w-[280px] rounded-[14px] border border-line bg-white p-2 shadow-[0_24px_60px_rgba(39,51,56,.16)]">
                   {MORE_ITEMS.map((m) => (
                     <Link
                       key={m.href}
@@ -136,7 +136,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex flex-none items-center gap-3">
             <button
               onClick={() => router.push("/setor")}
-              className="flex flex-none cursor-pointer items-center gap-[7px] rounded-[10px] border-none bg-accent px-4 py-2.5 text-sm font-bold text-accent-ink shadow-[0_6px_16px_rgba(249,168,38,.28)]"
+              className="flex flex-none cursor-pointer items-center gap-[7px] rounded-[10px] border-none bg-accent px-4 py-2.5 text-sm font-bold text-accent-ink shadow-[0_6px_16px_rgba(156,176,128,.4)]"
             >
               <i className="ti ti-scan" /> Setor Sampah
             </button>
@@ -153,7 +153,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <span className="text-[17px] font-extrabold tracking-[-.02em] text-white">LULUKU</span>
         </Link>
-        <span className="ml-auto flex items-center gap-[5px] rounded-full bg-accent/15 px-2.5 py-[5px] text-[12.5px] font-extrabold text-accent">
+        <span className="ml-auto flex items-center gap-[5px] rounded-full bg-accent/20 px-2.5 py-[5px] text-[12.5px] font-extrabold text-primary">
           <i className="ti ti-coin" /> 1.240
         </span>
         <span className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full bg-secondary text-[12px] font-bold text-deep">WS</span>
@@ -161,14 +161,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* ---------- MAIN ---------- */}
       <main className="flex-1 overflow-x-clip">
-        <div className="mx-auto max-w-[1240px] px-4 pb-[104px] pt-6 lg:px-6 lg:pb-[90px] lg:pt-11">{children}</div>
+        {/* Lebar konten mengikuti layar desktop 1366–1920px: padding aman 24px
+            kiri-kanan, dibatasi 1872px (= 1920 − 2×24) agar tepat penuh di 1080p. */}
+        <div className="mx-auto max-w-[1872px] px-6 pb-[104px] pt-6 lg:pb-[90px] lg:pt-11">{children}</div>
       </main>
 
       {/* ---------- MOBILE "LAINNYA" SHEET ---------- */}
       {sheetOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu lainnya">
           <button aria-label="Tutup menu" onClick={() => setSheetOpen(false)} className="absolute inset-0 bg-deep/45 backdrop-blur-sm animate-fade" />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t border-line bg-white p-4 pb-6 shadow-[0_-20px_50px_rgba(14,61,36,.2)]">
+          <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t border-line bg-white p-4 pb-6 shadow-[0_-20px_50px_rgba(39,51,56,.2)]">
             <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-line2" />
             <div className="mb-2 px-1 text-[12px] font-bold uppercase tracking-[.06em] text-muted">Fitur lainnya</div>
             <div className="grid grid-cols-2 gap-2">
@@ -203,7 +205,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           const inner = (
             <>
               {t.center ? (
-                <span className="-mt-2.5 grid h-[38px] w-[46px] place-items-center rounded-xl bg-accent text-accent-ink shadow-[0_6px_14px_rgba(249,168,38,.4)]">
+                <span className="-mt-2.5 grid h-[38px] w-[46px] place-items-center rounded-xl bg-accent text-accent-ink shadow-[0_6px_14px_rgba(156,176,128,.5)]">
                   <i className={`ti ${t.icon} text-[21px]`} />
                 </span>
               ) : (

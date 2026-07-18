@@ -77,29 +77,29 @@ export default function KalkulatorPage() {
           })}
         </div>
 
-        <div className="sticky top-20 rounded-[18px] bg-[linear-gradient(155deg,#166043,#0B3220)] p-[22px] text-[#EAF3ED]">
-          <div className="text-[13px] text-[#B9D2C4]">Total berat dipilah</div>
+        <div className="sticky top-20 rounded-[18px] bg-primary p-[22px] text-[#ECF0EA]">
+          <div className="text-[13px] text-[#CBD6C5]">Total berat dipilah</div>
           <div className="text-[34px] font-extrabold leading-[1.1] tracking-[-.02em] text-white">
             {berat.toFixed(1)} <span className="text-[18px] text-mint">kg</span>
           </div>
           <div className="my-[18px] h-px bg-white/[.12]" />
           <div className="grid gap-3.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[13.5px] text-[#B9D2C4]">
+              <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
                 <i className="ti ti-cash text-mint" />
                 Estimasi nilai jual
               </span>
               <span className="text-[17px] font-extrabold text-white">{fmtRp(rp)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[13.5px] text-[#B9D2C4]">
+              <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
                 <i className="ti ti-coin text-accent" />
                 Perkiraan Luku Coin
               </span>
               <span className="text-[17px] font-extrabold text-accent">{Math.round(koin).toLocaleString("id-ID")}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[13.5px] text-[#B9D2C4]">
+              <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
                 <i className="ti ti-leaf text-mint" />
                 CO₂ terhemat
               </span>

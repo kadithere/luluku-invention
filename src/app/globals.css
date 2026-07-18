@@ -1,24 +1,41 @@
 @import "tailwindcss";
 
-/* ---- Fresh Forest design tokens, exposed to Tailwind as color utilities ---- */
+/* ---- Sage design tokens, exposed to Tailwind as color utilities ---- */
 /* e.g. bg-primary, text-deep, border-line, bg-leaf, text-accent … */
+/* Palette: sage #9CB080 · moss #618764 · pine #2B5748 · slate #273338 —
+   flat fills only, no gradients. */
 @theme {
-  --color-primary: #1b5e3a; /* navbar, headings, identity */
-  --color-secondary: #4caf7d; /* icons, hover, supporting */
-  --color-deep: #0e3d24; /* deepest brand green */
-  --color-mint: #8fe3b4; /* light mint accents on dark */
-  --color-leaf: #e8f5ee; /* section / chip background */
-  --color-accent: #f9a826; /* primary CTA only */
-  --color-accent-ink: #3d2a00; /* text on amber (WCAG safe) */
+  --color-primary: #2b5748; /* navbar, headings, identity (pine) */
+  --color-secondary: #618764; /* icons, hover, supporting (moss) */
+  --color-deep: #273338; /* darkest brand tone (slate) */
+  --color-mint: #9cb080; /* light sage accents on dark */
+  --color-leaf: #eef1e8; /* section / chip background (sage tint) */
+  --color-accent: #9cb080; /* primary CTA only (sage) */
+  --color-accent-ink: #273338; /* text on sage (5.6:1, WCAG safe) */
   --color-brokenwhite: #f4f1e9; /* off-white button label for contrast on solid CTAs */
-  --color-accent-soft: #fff6e6; /* soft amber surface */
-  --color-ink: #1f2933; /* primary text */
-  --color-muted: #5f6b76; /* secondary text */
-  --color-soft: #8b97a0; /* tertiary text */
-  --color-line: #e2ebe5; /* borders */
-  --color-line2: #c9ded2; /* medium borders */
-  --color-divide: #f0f4f1; /* row dividers */
-  --color-page: #fbfcfb; /* app background */
+  --color-accent-soft: #f2f4ec; /* soft sage surface */
+  --color-ink: #273338; /* primary text */
+  --color-muted: #5b6a62; /* secondary text */
+  --color-soft: #8b968c; /* tertiary text */
+  --color-chart-bar: #618764; /* resting bar step; 4.1:1 on white (sage #9cb080 is only 2.3:1 and reads too faint) */
+
+  /* Dashboard metric accents: a monochrome ramp of the four brand tones —
+     one fixed step per metric, never cycled. The label text beside each rule
+     carries identity, so nothing is encoded by colour alone (the ramp steps
+     are close by design — this is a minimalist single-hue system). Keep the
+     numbers in `deep` ink. */
+  --color-kpi-mass: #2b5748; /* pine  */
+  --color-kpi-carbon: #618764; /* moss  */
+  --color-kpi-money: #9cb080; /* sage  */
+  --color-kpi-kind: #273338; /* slate */
+  --color-kpi-mass-soft: #e8eeeb;
+  --color-kpi-carbon-soft: #eaf0e7;
+  --color-kpi-money-soft: #f2f4e9;
+  --color-kpi-kind-soft: #eaeef0;
+  --color-line: #e3e8df; /* borders */
+  --color-line2: #c9d3c3; /* medium borders */
+  --color-divide: #f0f3ed; /* row dividers */
+  --color-page: #fafbf8; /* app background */
   --color-warn: #8a5a00;
   --color-warn-bg: #fdf3dc;
   --color-warn-line: #f6e2b8;

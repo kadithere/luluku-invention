@@ -101,7 +101,7 @@ export default function MarketplacePage() {
               type="button"
               onClick={() => setActive(p)}
               aria-label={`Lihat detail ${p.name}`}
-              className="group block w-full cursor-pointer overflow-hidden rounded-[20px] border border-line bg-white text-left transition hover:-translate-y-1 hover:border-line2 hover:shadow-[0_18px_44px_rgba(14,61,36,.12)]"
+              className="group block w-full cursor-pointer overflow-hidden rounded-[20px] border border-line bg-white text-left transition hover:-translate-y-1 hover:border-line2 hover:shadow-[0_18px_44px_rgba(39,51,56,.12)]"
             >
               <div className="relative h-[150px] overflow-hidden bg-[repeating-linear-gradient(45deg,#E3EFE8,#E3EFE8_10px,#D9E9E0_10px,#D9E9E0_20px)]">
                 <Photo
@@ -111,7 +111,7 @@ export default function MarketplacePage() {
                   imgClassName="transition-transform duration-300 group-hover:scale-105"
                   fallback={<div className="grid h-full w-full place-items-center"><i className={`ti ${p.icon} text-[44px] text-[#7FA491] transition-transform duration-300 group-hover:scale-110`} /></div>}
                 />
-                <span className="absolute left-3 top-3 rounded-full border border-[#D2E6DA] bg-white px-[9px] py-1 text-[11px] font-bold text-primary">{p.cat}</span>
+                <span className="absolute left-3 top-3 rounded-full border border-[#D8DFCE] bg-white px-[9px] py-1 text-[11px] font-bold text-primary">{p.cat}</span>
                 <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-[9px] py-1 text-[11px] font-extrabold text-deep shadow-sm">
                   <i className="ti ti-star-filled text-[12px] text-accent" />{p.rating.toLocaleString("id-ID")}
                 </span>
@@ -147,7 +147,7 @@ export default function MarketplacePage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-[820px] overflow-y-auto rounded-t-[26px] bg-white shadow-[0_40px_100px_rgba(14,61,36,.4)] sm:rounded-[26px]"
+            className="relative max-h-[92vh] w-full max-w-[820px] overflow-y-auto rounded-t-[26px] bg-white shadow-[0_40px_100px_rgba(39,51,56,.4)] sm:rounded-[26px]"
           >
             <button
               type="button"
@@ -166,7 +166,7 @@ export default function MarketplacePage() {
                   sizes="(max-width:640px) 100vw, 360px"
                   fallback={<div className="grid h-full min-h-[220px] w-full place-items-center"><i className={`ti ${active.icon} text-[86px] text-[#6E9683]`} /></div>}
                 />
-                <span className="absolute left-4 top-4 rounded-full border border-[#D2E6DA] bg-white px-3 py-1 text-[12px] font-bold text-primary">{active.cat}</span>
+                <span className="absolute left-4 top-4 rounded-full border border-[#D8DFCE] bg-white px-3 py-1 text-[12px] font-bold text-primary">{active.cat}</span>
               </div>
 
               <div className="p-6 sm:p-7">
@@ -212,7 +212,7 @@ export default function MarketplacePage() {
                   <button
                     type="button"
                     disabled={BALANCE < active.coin}
-                    className="group inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(27,94,58,.28)] transition hover:-translate-y-0.5 hover:bg-deep disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none disabled:hover:translate-y-0"
+                    className="group inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(43,87,72,.28)] transition hover:-translate-y-0.5 hover:bg-deep disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none disabled:hover:translate-y-0"
                   >
                     <i className="ti ti-gift" /> Tukar sekarang
                   </button>

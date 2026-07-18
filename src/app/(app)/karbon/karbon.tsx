@@ -23,8 +23,8 @@ export default function KarbonPage() {
       <div className="mt-1 text-[14px] text-muted">Setiap kg sampah yang kamu setor dikonversi jadi emisi CO₂ yang berhasil dihindari.</div>
 
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-[18px]">
-        <div className="rounded-[20px] bg-[linear-gradient(155deg,#166043,#0B3220)] p-[26px] text-[#EAF3ED]">
-          <div className="text-[13px] text-[#B9D2C4]">Total CO₂ terhemat</div>
+        <div className="rounded-[20px] bg-primary p-[26px] text-[#ECF0EA]">
+          <div className="text-[13px] text-[#CBD6C5]">Total CO₂ terhemat</div>
           <div className="text-[46px] font-extrabold leading-none tracking-[-.03em] text-white">
             41,0 <span className="text-[22px] text-mint">kg</span>
           </div>
@@ -32,7 +32,7 @@ export default function KarbonPage() {
             <i className="ti ti-trending-up" /> +6,2 kg bulan ini
           </div>
           <div className="my-5 h-px bg-white/[.12]" />
-          <div className="text-[12.5px] font-bold uppercase tracking-[.05em] text-[#8FA99A]">Setara dengan</div>
+          <div className="text-[12.5px] font-bold uppercase tracking-[.05em] text-[#A9B6A6]">Setara dengan</div>
           <div className="mt-3.5 grid gap-3">
             {karbonEquiv.map((e) => (
               <div key={e.label} className="flex items-center gap-3">
@@ -41,7 +41,7 @@ export default function KarbonPage() {
                 </span>
                 <div>
                   <div className="text-[17px] font-extrabold leading-[1.1] text-white">{e.value}</div>
-                  <div className="text-[12px] text-[#B9D2C4]">{e.label}</div>
+                  <div className="text-[12px] text-[#CBD6C5]">{e.label}</div>
                 </div>
               </div>
             ))}

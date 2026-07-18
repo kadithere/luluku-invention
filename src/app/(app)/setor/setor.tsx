@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import Photo from "@/src/components/Photo";
 import { LOCS, RATES, WASTE_TYPES, WZ_SLOTS, enrich, fmtRp, type Category, type EnrichedLoc } from "@/src/lib/data";
 
 type Scan = "idle" | "scanning" | "done";
@@ -11,6 +12,39 @@ const WZ_STEP_LABELS = ["Metode", "Titik", "Jadwal", "Data"];
 const WZ_LOC_CATS: Category[] = ["bank", "tps3r", "jasa"];
 
 const stepTitle = "text-[18px] font-extrabold text-deep";
+
+// Gambar konteks di samping form — satu per langkah wizard, supaya pengisi
+// form langsung terbayang apa yang terjadi di lapangan pada langkah itu.
+// Drop file fotonya ke /public/images; sebelum ada, slot placeholder tampil.
+const STEP_ART: Record<
+  number,
+  { img: string; alt: string; title: string; desc: string }
+> = {
+  1: {
+    img: "/images/setor-metode.jpg",
+    alt: "Truk DLHK menjemput sampah warga di depan rumah",
+    title: "Pilih cara yang paling pas",
+    desc: "Truk DLHK menjemput sesuai slot jadwal wilayahmu, atau antar sendiri ke titik layanan kapan pun sempat.",
+  },
+  2: {
+    img: "/images/setor-titik.jpg",
+    alt: "Bank sampah menerima setoran warga",
+    title: "Titik layanan di sekitarmu",
+    desc: "Bank sampah, TPS3R, dan jasa angkut terdekat — pilih yang paling mudah dijangkau dari rumah.",
+  },
+  3: {
+    img: "/images/setor-jadwal.jpg",
+    alt: "Truk pengangkut sampah melintas sesuai jadwal",
+    title: "Truk datang sesuai slot",
+    desc: "Pilih slot yang tersedia; kami ingatkan H-1 supaya sampah tidak menunggu lama di depan rumah.",
+  },
+  4: {
+    img: "/images/setor-data.jpg",
+    alt: "Petugas menimbang setoran sampah warga",
+    title: "Transparan sejak ditimbang",
+    desc: "Foto membantu AI mengenali jenis & estimasi berat — berat final tetap dari timbangan petugas.",
+  },
+};
 
 // Waste types the "AI" can plausibly recognise from a photo (excludes Residu/B3).
 const AI_TYPES = ["PET", "HDPE", "Kardus", "Kertas", "Kaleng", "Kaca", "Organik", "Elektronik"] as const;
@@ -292,8 +326,12 @@ export default function SetorPage() {
     );
   }
 
+  const art = STEP_ART[step];
+
   return (
-    <div className="animate-fade mx-auto max-w-[620px]">
+    <div className="animate-fade mx-auto max-w-[1100px]">
+      <div className="grid items-start gap-[clamp(28px,4vw,56px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)]">
+        <div className="mx-auto w-full max-w-[620px] lg:mx-0 lg:max-w-none">
       <div className="text-[clamp(22px,3vw,30px)] font-extrabold tracking-[-.02em] text-deep">Daftarkan Penjemputan</div>
       <div className="mt-1 text-[13px] text-muted">Mendaftar ke slot jadwal DLHK yang tersedia — bukan pesan truk on-demand.</div>
 
@@ -535,6 +573,45 @@ export default function SetorPage() {
             {step === 4 ? "Daftarkan setoran" : "Lanjut"} <i className="ti ti-arrow-right" />
           </button>
         </div>
+      </div>
+        </div>
+
+        {/* Panel konteks: foto lapangan yang berganti mengikuti langkah aktif,
+            menemani form di sisi kanan (desktop saja). */}
+        <aside className="hidden lg:sticky lg:top-24 lg:block">
+          <div key={step} className="animate-fade">
+            <div className="relative">
+              <div
+                aria-hidden
+                className="absolute inset-0 translate-x-4 translate-y-4 rounded-[24px_88px_24px_88px] border border-line2"
+              />
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[24px_88px_24px_88px] bg-leaf">
+                <Photo
+                  src={art.img}
+                  alt={art.alt}
+                  sizes="(max-width:1024px) 100vw, 440px"
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center p-4 text-center">
+                      <span className="text-[11.5px] font-bold tracking-[.06em] text-soft">
+                        {art.img.slice(art.img.lastIndexOf("/") + 1)}
+                      </span>
+                    </div>
+                  }
+                />
+                <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-deep/75 px-3.5 py-2 text-[12px] font-bold text-[#ECF0EA] backdrop-blur-sm">
+                  <i className="ti ti-leaf text-mint" /> Langkah {step} ·{" "}
+                  {WZ_STEP_LABELS[step - 1]}
+                </span>
+              </div>
+            </div>
+            <div className="mt-5 text-[18px] font-extrabold tracking-[-.01em] text-deep">
+              {art.title}
+            </div>
+            <p className="mt-1.5 max-w-[400px] text-[13.5px] leading-[1.6] text-muted">
+              {art.desc}
+            </p>
+          </div>
+        </aside>
       </div>
     </div>
   );
