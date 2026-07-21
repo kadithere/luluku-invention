@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SCHED, buildIcs } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 const selectCls = "mt-1.5 w-full rounded-[11px] border border-line2 bg-white p-3 text-[14px] text-ink";
 
@@ -99,7 +100,7 @@ export default function JadwalPage() {
         <div className="mt-6 rounded-[18px] border border-line bg-white p-[22px]">
           <div className="flex items-center gap-2.5">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-leaf text-[22px] text-primary">
-              <i className="ti ti-calendar-event" />
+              <Icon n="calendar-event" />
             </span>
             <div>
               <div className="text-[16px] font-extrabold text-deep">{kel}</div>
@@ -109,13 +110,13 @@ export default function JadwalPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             {sc.days.map((d) => (
               <span key={d} className="flex items-center gap-1.5 rounded-[10px] bg-leaf px-3 py-2 text-[13px] font-bold text-primary">
-                <i className="ti ti-truck text-[15px]" />
+                <Icon n="truck" className="text-[15px]" />
                 {d}
               </span>
             ))}
           </div>
           <div className="mt-3.5 flex items-center gap-2 text-[14px] text-ink">
-            <i className="ti ti-clock text-secondary" />
+            <Icon n="clock" className="text-secondary" />
             Estimasi jam: <strong>{sc.time}</strong>
           </div>
           <div className="mt-2 text-[12px] text-soft">Diperbarui {sc.upd} · jadwal dapat berubah sewaktu-waktu.</div>
@@ -124,19 +125,19 @@ export default function JadwalPage() {
               onClick={remind}
               className={`flex cursor-pointer items-center gap-[7px] rounded-[11px] border-none px-4 py-[11px] text-[14px] font-bold ${reminded ? "bg-leaf text-primary" : "bg-accent text-accent-ink"}`}
             >
-              <i className={`ti ${reminded ? "ti-bell-check" : "ti-bell"}`} /> {reminded ? "Pengingat aktif" : "Ingatkan saya (H-1)"}
+              <Icon n={reminded ? "ti-bell-check" : "ti-bell"} /> {reminded ? "Pengingat aktif" : "Ingatkan saya (H-1)"}
             </button>
             <button
               onClick={saveIcs}
               className="flex cursor-pointer items-center gap-[7px] rounded-[11px] border border-line2 bg-white px-4 py-[11px] text-[14px] font-bold text-primary"
             >
-              <i className="ti ti-calendar-plus" /> Simpan ke kalender (.ics)
+              <Icon n="calendar-plus" /> Simpan ke kalender (.ics)
             </button>
           </div>
         </div>
       ) : (
         <div className="mt-4 px-5 py-10 text-center text-soft">
-          <i className="ti ti-map-search text-[40px] text-line2" />
+          <Icon n="map-search" className="text-[40px] text-line2" />
           <div className="mt-2.5 text-[14px]">Pilih kecamatan &amp; kelurahan untuk melihat jadwal.</div>
         </div>
       )}

@@ -5,6 +5,7 @@ import type { CircleMarker, LayerGroup, Map as LMap } from "leaflet";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATMETA, LOCS, enrich, type Category, type EnrichedLoc } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 type LeafletModule = typeof import("leaflet");
 
@@ -123,20 +124,22 @@ export default function PetaPage() {
         })}
       </div>
 
-      <div className="relative mt-1.5 overflow-hidden rounded-2xl border border-line2">
+      {/* `isolate` mengurung z-index internal Leaflet (pane/kontrol s.d. 1000+)
+          agar peta tidak menimpa drawer navigasi mobile (z-50). */}
+      <div className="relative isolate z-0 mt-1.5 overflow-hidden rounded-2xl border border-line2">
         <div ref={elRef} className="h-[440px] w-full bg-[#dfe7e2]" />
         <button
           onClick={myLocation}
           className="absolute right-3 top-3 z-[1000] flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-line2 bg-white px-[13px] py-[9px] text-[13px] font-bold text-primary shadow-[0_4px_12px_rgba(0,0,0,.12)]"
         >
-          <i className="ti ti-current-location" /> Lokasi saya
+          <Icon n="current-location" /> Lokasi saya
         </button>
 
         {sel && (
           <div className="animate-fade absolute bottom-3 left-3 z-[1200] w-[calc(100%-24px)] max-w-[360px] rounded-2xl border border-line bg-white p-4 shadow-[0_16px_44px_rgba(0,0,0,.22)]">
             <div className="flex items-start gap-[11px]">
               <span className="grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[20px] text-white" style={{ background: sel.catColor }}>
-                <i className={`ti ${sel.icon}`} />
+                <Icon n={sel.icon} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-extrabold text-deep">{sel.name}</div>
@@ -145,7 +148,7 @@ export default function PetaPage() {
                 </div>
               </div>
               <button onClick={() => setSel(null)} className="cursor-pointer border-none bg-none p-0 text-[20px] text-soft">
-                <i className="ti ti-x" />
+                <Icon n="x" />
               </button>
             </div>
             <div className="mt-2.5 flex items-center gap-1.5 text-[12px] font-bold" style={{ color: sel.statusColor }}>
@@ -160,7 +163,7 @@ export default function PetaPage() {
               ))}
             </div>
             <div className="mt-2.5 flex items-center gap-1.5 text-[12.5px] text-muted">
-              <i className="ti ti-clock text-secondary" />
+              <Icon n="clock" className="text-secondary" />
               {sel.hours}
             </div>
             <div className="mt-3.5 flex gap-2">
@@ -170,13 +173,13 @@ export default function PetaPage() {
                 rel="noopener noreferrer"
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-line2 p-2.5 text-[13px] font-bold text-primary"
               >
-                <i className="ti ti-navigation" /> Arah
+                <Icon n="navigation" /> Arah
               </a>
               <button
                 onClick={() => router.push("/setor")}
                 className="flex flex-[1.4] cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-none bg-accent p-2.5 text-[13px] font-bold text-accent-ink"
               >
-                <i className="ti ti-scan" /> Daftarkan setor
+                <Icon n="scan" /> Daftarkan setor
               </button>
             </div>
           </div>

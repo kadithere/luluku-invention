@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RATES, fmtRp } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 const kalcMeta = [
   { k: "PET", label: "Botol plastik (PET)", icon: "ti-bottle" },
@@ -48,7 +49,7 @@ export default function KalkulatorPage() {
             return (
               <div key={m.k} className="flex items-center gap-3 border-b border-divide py-3">
                 <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[10px] bg-leaf text-[18px] text-primary">
-                  <i className={`ti ${m.icon}`} />
+                  <Icon n={m.icon} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-bold text-ink">{m.label}</div>
@@ -86,28 +87,28 @@ export default function KalkulatorPage() {
           <div className="grid gap-3.5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
-                <i className="ti ti-cash text-mint" />
+                <Icon n="cash" className="text-mint" />
                 Estimasi nilai jual
               </span>
               <span className="text-[17px] font-extrabold text-white">{fmtRp(rp)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
-                <i className="ti ti-coin text-accent" />
+                <Icon n="coin" className="text-accent" />
                 Perkiraan Luku Coin
               </span>
               <span className="text-[17px] font-extrabold text-accent">{Math.round(koin).toLocaleString("id-ID")}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[13.5px] text-[#CBD6C5]">
-                <i className="ti ti-leaf text-mint" />
+                <Icon n="leaf" className="text-mint" />
                 CO₂ terhemat
               </span>
               <span className="text-[17px] font-extrabold text-white">{co2.toFixed(1)} kg</span>
             </div>
           </div>
           <button onClick={() => router.push("/setor")} className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[11px] border-none bg-accent p-[13px] text-[14.5px] font-bold text-accent-ink">
-            <i className="ti ti-scan" /> Setor &amp; klaim nilainya
+            <Icon n="scan" /> Setor &amp; klaim nilainya
           </button>
           <div className="mt-3 text-center text-[11px] text-[#7F9A8A]">Estimasi per minggu · harga acuan bank sampah Denpasar.</div>
         </div>

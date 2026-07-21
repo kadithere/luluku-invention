@@ -15,6 +15,8 @@ export interface Loc {
   area: string;
   tarif: string;
   wa: string;
+  /** Foto lokasi di /public — tampil sebagai banner; fallback otomatis jika file belum ada. */
+  img: string;
 }
 
 export interface CatMeta {
@@ -35,15 +37,15 @@ export interface Rate {
 }
 
 export const LOCS: Loc[] = [
-  { name: "Bank Sampah Melati", lat: -8.648, lng: 115.223, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kaleng"], hours: "08.00–15.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000001" },
-  { name: "TPS3R Sari Tani", lat: -8.662, lng: 115.208, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–16.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000002" },
-  { name: "TPS Ubung", lat: -8.64, lng: 115.207, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Utara", tarif: "—", wa: "6281200000003" },
-  { name: "Bank Sampah Hijau Lestari", lat: -8.67, lng: 115.23, cat: "bank", types: ["PET", "Kaca", "Elektronik"], hours: "09.00–14.00", status: "ok", area: "Denpasar Selatan", tarif: "Beli sampah (per kg)", wa: "6281200000004" },
-  { name: "Titik Kumpul Banjar Tegal", lat: -8.655, lng: 115.24, cat: "kumpul", types: ["Campuran"], hours: "Sesuai jadwal", status: "danger", area: "Denpasar Timur", tarif: "—", wa: "6281200000005" },
-  { name: "Jasa Angkut Bersih Bali", lat: -8.65, lng: 115.195, cat: "jasa", types: ["Semua", "Bulky"], hours: "06.00–18.00", status: "ok", area: "Denpasar Barat", tarif: "Rp 50rb–150rb / angkut", wa: "6281200000006" },
-  { name: "TPS3R Padangsambian", lat: -8.66, lng: 115.185, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000007" },
-  { name: "Drop Point B3 Renon", lat: -8.675, lng: 115.238, cat: "kumpul", types: ["B3", "Elektronik"], hours: "08.00–12.00", status: "ok", area: "Denpasar Selatan", tarif: "Gratis", wa: "6281200000008" },
-  { name: "Bank Sampah Sejahtera", lat: -8.635, lng: 115.225, cat: "bank", types: ["PET", "HDPE", "PP", "Kardus"], hours: "08.00–16.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000009" },
+  { name: "Bank Sampah Melati", lat: -8.648, lng: 115.223, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kaleng"], hours: "08.00–15.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000001", img: "/images/lokasi/bank-sampah-melati.jpg" },
+  { name: "TPS3R Sari Tani", lat: -8.662, lng: 115.208, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–16.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000002", img: "/images/lokasi/tps3r-sari-tani.jpg" },
+  { name: "TPS Ubung", lat: -8.64, lng: 115.207, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Utara", tarif: "—", wa: "6281200000003", img: "/images/lokasi/tps-ubung.jpg" },
+  { name: "Bank Sampah Hijau Lestari", lat: -8.67, lng: 115.23, cat: "bank", types: ["PET", "Kaca", "Elektronik"], hours: "09.00–14.00", status: "ok", area: "Denpasar Selatan", tarif: "Beli sampah (per kg)", wa: "6281200000004", img: "/images/lokasi/bank-sampah-hijau-lestari.jpg" },
+  { name: "Titik Kumpul Banjar Tegal", lat: -8.655, lng: 115.24, cat: "kumpul", types: ["Campuran"], hours: "Sesuai jadwal", status: "danger", area: "Denpasar Timur", tarif: "—", wa: "6281200000005", img: "/images/lokasi/titik-kumpul-banjar-tegal.jpg" },
+  { name: "Jasa Angkut Bersih Bali", lat: -8.65, lng: 115.195, cat: "jasa", types: ["Semua", "Bulky"], hours: "06.00–18.00", status: "ok", area: "Denpasar Barat", tarif: "Rp 50rb–150rb / angkut", wa: "6281200000006", img: "/images/lokasi/jasa-angkut-bersih-bali.jpg" },
+  { name: "TPS3R Padangsambian", lat: -8.66, lng: 115.185, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000007", img: "/images/lokasi/tps3r-padangsambian.jpg" },
+  { name: "Drop Point B3 Renon", lat: -8.675, lng: 115.238, cat: "kumpul", types: ["B3", "Elektronik"], hours: "08.00–12.00", status: "ok", area: "Denpasar Selatan", tarif: "Gratis", wa: "6281200000008", img: "/images/lokasi/drop-point-b3-renon.jpg" },
+  { name: "Bank Sampah Sejahtera", lat: -8.635, lng: 115.225, cat: "bank", types: ["PET", "HDPE", "PP", "Kardus"], hours: "08.00–16.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000009", img: "/images/lokasi/bank-sampah-sejahtera.jpg" },
 ];
 
 export const CATMETA: Record<Category, CatMeta> = {
@@ -102,6 +104,36 @@ export const RATES: Record<string, Rate> = {
   B3: { koin: 0, rp: 0, co2: 0 },
   Elektronik: { koin: 25, rp: 8000, co2: 3.0 },
 };
+
+// ----- pickup cost estimate -----
+// Biaya "Dijemput" truk DLHK: biaya dasar + jarak ke titik layanan + penanganan
+// per kg (berbeda tiap jenis — Residu/B3 lebih mahal karena tak ada nilai jual
+// atau perlu penanganan khusus; sampah daur ulang lebih murah karena nilai
+// jualnya ikut menutup ongkos angkut). "Antar sendiri" tidak dikenakan biaya ini.
+
+export const PICKUP_BASE_FEE = 8000;
+export const PICKUP_RATE_PER_KM = 1500;
+
+export const PICKUP_RATE_PER_KG: Record<string, number> = {
+  PET: 300, HDPE: 300, PP: 300, Kardus: 250, Kertas: 250, Kaleng: 300, Kaca: 350,
+  Organik: 400, Residu: 900, B3: 2500, Elektronik: 1200,
+};
+
+export interface PickupCost {
+  distanceKm: number;
+  base: number;
+  jarak: number;
+  berat: number;
+  total: number;
+}
+
+export function estimatePickupCost(distanceKm: number, type: string, weightKg: number): PickupCost {
+  const perKg = PICKUP_RATE_PER_KG[type] ?? 500;
+  const base = PICKUP_BASE_FEE;
+  const jarak = Math.round(PICKUP_RATE_PER_KM * Math.max(0, distanceKm));
+  const berat = Math.round(perKg * Math.max(0, weightKg));
+  return { distanceKm, base, jarak, berat, total: base + jarak + berat };
+}
 
 // ----- decision tree -----
 
@@ -308,7 +340,7 @@ function followUp(topic: BotTopic): BotReply | null {
     case "pilah":
       return reply("Intinya pisahkan Organik, Anorganik daur ulang, dan Residu. Yang daur ulang dicuci & dikeringkan agar nilainya naik. Mau tahu nilai jual tiap jenis?", ["Berapa nilai plastik?", "Cara bikin kompos?"], "pilah");
     case "coin":
-      return reply("Koin didapat dari setoran yang tertimbang petugas, cair penuh saat status Selesai, lalu ditukar barang di Marketplace. Mau tahu cara setornya?", ["Cara setor sampah?", "Berapa nilai botol plastik?"], "coin");
+      return reply("Koin didapat dari setoran yang tertimbang petugas, cair penuh saat status Selesai, lalu ditukar barang di Toko. Mau tahu cara setornya?", ["Cara setor sampah?", "Berapa nilai botol plastik?"], "coin");
     case "b3":
       return reply("Drop Point B3 Renon (Denpasar Selatan) buka 08.00–12.00 dan gratis. Lihat lokasi lain & rutenya di menu Peta.", ["Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
     case "kompos":
@@ -350,8 +382,8 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
     return reply("Limbah B3 (baterai, oli, lampu, aki, bahan kimia) jangan dicampur sampah biasa. Antar ke Drop Point B3 Renon (Denpasar Selatan · 08.00–12.00 · gratis). Lokasi lain ada di menu Peta.", ["Di mana lokasinya?", "Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
 
   // Luku Coin
-  if (has("coin", "koin", "poin", "reward", "tukar", "level", "marketplace"))
-    return reply("Luku Coin adalah poin dari tiap setoran sampah yang tertimbang petugas. Koin cair penuh saat status setoran Selesai, lalu bisa ditukar jadi barang (kompos, kerajinan, dll) di Marketplace.", ["Cara dapat koin?", "Berapa nilai botol plastik?", "Cara setor sampah?"], "coin");
+  if (has("coin", "koin", "poin", "reward", "tukar", "level", "toko", "marketplace"))
+    return reply("Luku Coin adalah poin dari tiap setoran sampah yang tertimbang petugas. Koin cair penuh saat status setoran Selesai, lalu bisa ditukar jadi barang (kompos, kerajinan, dll) di Toko.", ["Cara dapat koin?", "Berapa nilai botol plastik?", "Cara setor sampah?"], "coin");
 
   // compost (guarded so "berapa nilai organik" still goes to price)
   if (has("kompos", "pupuk") || (has("organik", "sisa makanan", "sisa dapur") && !priceWords))
@@ -429,6 +461,17 @@ export function enrich(l: Loc): EnrichedLoc {
 
 export function fmtRp(n: number): string {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
+}
+
+// Great-circle distance between two coordinates, in km.
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 // Build a valid iCalendar file body for a recurring pickup schedule.

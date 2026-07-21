@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TREE_DATA, treeResult } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 export default function SolusiPage() {
   const router = useRouter();
@@ -52,16 +53,16 @@ export default function SolusiPage() {
                 className="flex cursor-pointer items-center gap-3 rounded-[13px] border-[1.5px] border-line bg-[#F7FAF8] px-4 py-3.5 text-left transition hover:border-secondary hover:bg-leaf"
               >
                 <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[10px] bg-leaf text-[19px] text-primary">
-                  <i className={`ti ${o.icon}`} />
+                  <Icon n={o.icon} />
                 </span>
                 <span className="text-[15px] font-bold text-ink">{o.label}</span>
-                <i className="ti ti-chevron-right ml-auto text-soft" />
+                <Icon n="chevron-right" className="ml-auto text-soft" />
               </button>
             ))}
           </div>
           {step > 0 && (
             <button onClick={() => setStep((s) => Math.max(0, s - 1))} className="mt-4 flex cursor-pointer items-center gap-1.5 border-none bg-none text-[13.5px] font-semibold text-muted">
-              <i className="ti ti-arrow-left" /> Kembali
+              <Icon n="arrow-left" /> Kembali
             </button>
           )}
         </div>
@@ -73,7 +74,7 @@ export default function SolusiPage() {
             <div className="text-[12px] font-bold uppercase tracking-[.05em] text-mint">Rekomendasi untukmu</div>
             <div className="mt-3 flex items-center gap-3">
               <span className="grid h-[52px] w-[52px] flex-none place-items-center rounded-[14px] bg-accent text-[26px] text-accent-ink">
-                <i className={`ti ${tr.icon}`} />
+                <Icon n={tr.icon} />
               </span>
               <div className="text-[20px] font-extrabold leading-[1.2]">{tr.title}</div>
             </div>
@@ -82,7 +83,7 @@ export default function SolusiPage() {
             <div className="text-[14.5px] leading-[1.6] text-muted">{tr.desc}</div>
             {tr.note && (
               <div className="mt-3.5 flex gap-2 rounded-[11px] border border-warn-line bg-warn-bg px-3.5 py-3 text-[13px] text-warn">
-                <i className="ti ti-bulb text-[16px]" />
+                <Icon n="bulb" className="text-[16px]" />
                 <span>{tr.note}</span>
               </div>
             )}
@@ -91,10 +92,10 @@ export default function SolusiPage() {
                 onClick={() => router.push("/" + tr.view)}
                 className="flex cursor-pointer items-center gap-2 rounded-[11px] border-none bg-accent px-5 py-[13px] text-[14.5px] font-bold text-accent-ink"
               >
-                {tr.cta} <i className="ti ti-arrow-right" />
+                {tr.cta} <Icon n="arrow-right" />
               </button>
               <button onClick={reset} className="flex cursor-pointer items-center gap-[7px] rounded-[11px] border border-line2 bg-white px-[18px] py-[13px] text-[14.5px] font-bold text-primary">
-                <i className="ti ti-refresh" /> Ulangi
+                <Icon n="refresh" /> Ulangi
               </button>
             </div>
           </div>

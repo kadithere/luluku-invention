@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { botAnswer, type BotTopic } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 interface Msg {
   from: "bot" | "user";
@@ -56,7 +57,7 @@ export default function BotPage() {
     <div className="animate-fade mx-auto max-w-[640px]">
       <div className="flex items-center gap-3">
         <span className="grid h-[46px] w-[46px] flex-none place-items-center rounded-[13px] bg-deep text-[23px] text-mint">
-          <i className="ti ti-robot" />
+          <Icon n="robot" />
         </span>
         <div>
           <div className="text-[clamp(20px,3vw,26px)] font-extrabold tracking-[-.02em] text-deep">Luku Bot AI</div>
@@ -72,7 +73,7 @@ export default function BotPage() {
               <div key={i} className={`flex gap-[9px] ${bot ? "justify-start" : "justify-end"}`}>
                 {bot && (
                   <span className="grid h-[30px] w-[30px] flex-none place-items-center rounded-[9px] bg-deep text-[16px] text-mint">
-                    <i className="ti ti-robot" />
+                    <Icon n="robot" />
                   </span>
                 )}
                 <div className={`max-w-[82%] whitespace-pre-line px-3.5 py-[11px] text-[13.5px] leading-[1.5] ${bot ? "rounded-[4px_14px_14px_14px] bg-[#F1F6F3] text-ink" : "rounded-[14px_4px_14px_14px] bg-primary text-white"}`}>
@@ -85,7 +86,7 @@ export default function BotPage() {
           {typing && (
             <div className="flex gap-[9px] justify-start">
               <span className="grid h-[30px] w-[30px] flex-none place-items-center rounded-[9px] bg-deep text-[16px] text-mint">
-                <i className="ti ti-robot" />
+                <Icon n="robot" />
               </span>
               <div className="flex items-center gap-1 rounded-[4px_14px_14px_14px] bg-[#F1F6F3] px-3.5 py-[13px]">
                 {[0, 1, 2].map((d) => (
@@ -125,7 +126,7 @@ export default function BotPage() {
               className="min-w-0 flex-1 rounded-[11px] border border-line2 p-3 text-[14px] text-ink"
             />
             <button onClick={() => ask(input)} disabled={typing} aria-label="Kirim pesan" className="grid w-[46px] flex-none cursor-pointer place-items-center rounded-[11px] border-none bg-primary text-[19px] text-white disabled:opacity-50">
-              <i className="ti ti-send" />
+              <Icon n="send" />
             </button>
           </div>
         </div>

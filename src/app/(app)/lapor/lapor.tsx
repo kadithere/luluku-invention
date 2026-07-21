@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
+import Icon from "@/src/components/Icon";
 
 const laporCatsDef = [
   { v: "tumpukan", l: "Tumpukan liar" },
@@ -64,7 +65,7 @@ export default function LaporPage() {
       <div className="animate-fade mx-auto max-w-[620px]">
         <div className="pt-2.5 text-center">
           <span className="mx-auto grid h-[72px] w-[72px] place-items-center rounded-full bg-leaf text-[38px] text-primary">
-            <i className="ti ti-flag-check" />
+            <Icon n="flag-check" />
           </span>
           <div className="mt-4 text-[24px] font-extrabold text-deep">Laporan terekam!</div>
           <div className="mx-auto mt-1.5 max-w-[440px] text-[14px] text-muted">
@@ -80,10 +81,10 @@ export default function LaporPage() {
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-[11px] bg-primary px-5 py-[13px] text-[14.5px] font-bold text-white">
-              <i className="ti ti-brand-whatsapp text-[18px]" /> Teruskan ke DLH
+              <Icon n="brand-whatsapp" className="text-[18px]" /> Teruskan ke DLH
             </a>
             <button onClick={reset} className="flex cursor-pointer items-center gap-[7px] rounded-[11px] border border-line2 bg-white px-[18px] py-[13px] text-[14.5px] font-bold text-primary">
-              <i className="ti ti-plus" /> Lapor lagi
+              <Icon n="plus" /> Lapor lagi
             </button>
           </div>
         </div>
@@ -117,7 +118,7 @@ export default function LaporPage() {
         <div className="mt-2.5 flex gap-2">
           <input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Alamat / patokan lokasi" className={inputCls} />
           <button onClick={useGeo} aria-label="Ambil lokasi saat ini" className="flex flex-none cursor-pointer items-center gap-1.5 rounded-[11px] border border-line2 bg-leaf px-3.5 text-[13px] font-bold text-primary">
-            <i className="ti ti-current-location" />
+            <Icon n="current-location" />
           </button>
         </div>
 
@@ -137,7 +138,7 @@ export default function LaporPage() {
                 onClick={() => fileRef.current?.click()}
                 className="flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-line2 bg-white px-3 py-2 text-[12.5px] font-bold text-primary hover:bg-leaf"
               >
-                <i className="ti ti-camera-rotate" /> Ganti
+                <Icon n="camera-rotate" /> Ganti
               </button>
               <button
                 type="button"
@@ -145,7 +146,7 @@ export default function LaporPage() {
                 aria-label="Hapus foto"
                 className="flex cursor-pointer items-center rounded-[9px] border border-line2 bg-white px-2.5 py-2 text-[15px] text-danger hover:bg-danger hover:text-white"
               >
-                <i className="ti ti-trash" />
+                <Icon n="trash" />
               </button>
             </div>
           </div>
@@ -156,7 +157,7 @@ export default function LaporPage() {
             className="mt-2.5 w-full cursor-pointer rounded-[14px] border-[1.5px] border-dashed border-line2 bg-[#F7FAF8] p-[22px] text-center hover:border-primary hover:bg-leaf"
           >
             <span className="mx-auto grid h-[46px] w-[46px] place-items-center rounded-xl bg-leaf text-[23px] text-primary">
-              <i className="ti ti-camera-plus" />
+              <Icon n="camera-plus" />
             </span>
             <div className="mt-2.5 text-[13.5px] font-bold text-deep">Ketuk untuk lampirkan foto</div>
             <div className="mt-1 text-[11.5px] text-muted">Pilih dari galeri atau ambil langsung dari kamera</div>
@@ -176,7 +177,7 @@ export default function LaporPage() {
           disabled={disabled}
           className={`mt-6 flex w-full items-center justify-center gap-2 rounded-[11px] border-none p-[13px] text-[14.5px] font-bold ${disabled ? "cursor-not-allowed bg-[#EAEDEB] text-[#A9B2AB]" : "cursor-pointer bg-accent text-accent-ink"}`}
         >
-          <i className="ti ti-send" /> Kirim laporan
+          <Icon n="send" /> Kirim laporan
         </button>
       </div>
     </div>

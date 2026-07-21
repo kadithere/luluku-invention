@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Poppins } from "next/font/google";
 // Tabler icon webfont (`ti ti-*` glyphs, used pervasively). Self-hosted from the
 // npm package rather than a CDN so icons still render on restricted/offline networks
 // where cdn.jsdelivr.net is blocked or throttled — the font ships from our own origin.
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={jakarta.variable}>
+    <html lang="id" className={poppins.variable}>
       <body>{children}</body>
     </html>
   );

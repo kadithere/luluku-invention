@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import Reveal from "@/src/components/Reveal";
 import Photo from "@/src/components/Photo";
 import { PRODUCTS } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
 
 // Products the marketplace promo card cycles through. Real entries from
 // data.ts, so names, coin prices and photos stay in sync with /marketplace.
@@ -13,7 +15,9 @@ const promoProducts = PRODUCTS.slice(0, 5);
 const H2 =
   "mt-4 text-[clamp(27px,3.7vw,40px)] font-extrabold leading-[1.14] tracking-[-.02em] text-deep";
 
-// Friendly section kicker: soft pill with a leaf dot instead of bare uppercase text.
+// Section kicker rendered as a stylish <h1>: a circular leaf medallion with a
+// soft ring, tracked uppercase wordmark, and a trailing accent rule. Flat,
+// on-brand, and tuned for both light and dark section backgrounds.
 function Kicker({
   children,
   tone = "light",
@@ -21,17 +25,20 @@ function Kicker({
   children: React.ReactNode;
   tone?: "light" | "dark";
 }) {
-  const cls =
-    tone === "dark"
-      ? "border-mint/25 bg-mint/[.12] text-mint"
-      : "border-line2/70 bg-leaf text-primary";
+  const isDark = tone === "dark";
+  const chip = isDark
+    ? "bg-mint/20 text-mint ring-mint/25"
+    : "bg-primary text-white ring-primary/15";
+  const text = isDark ? "text-mint" : "text-primary";
+  const line = isDark ? "bg-mint/40" : "bg-primary/20";
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-[7px] text-[12px] font-extrabold uppercase tracking-[.09em] ${cls}`}
-    >
-      <i className="ti ti-leaf text-[13px]" />
-      {children}
-    </span>
+    <h1 className="inline-flex items-center gap-3">
+      <span
+        className={`text-[clamp(13px,1.4vw,15px)] font-extrabold uppercase leading-none tracking-[.18em] ${text}`}
+      >
+        {children}
+      </span>
+    </h1>
   );
 }
 
@@ -74,7 +81,7 @@ const services = [
   {
     icon: "ti-map-2",
     name: "Peta Interaktif",
-    desc: "Titik TPS, TPS3R & bank sampah terdekat lengkap dengan status kondisi.",
+    desc: "Titik TPS, TPS3R & bank sampah terdekat.",
     tag: "Peta",
     href: "/peta",
     hot: false,
@@ -82,15 +89,15 @@ const services = [
   {
     icon: "ti-calendar-event",
     name: "Jadwal Pengangkutan",
-    desc: "Tahu kapan truk lewat wilayahmu — simpan ke kalender & ingatkan.",
+    desc: "Mencari jadwal truk di setiap wilayah kamu.",
     tag: "Jadwal",
     href: "/jadwal",
     hot: false,
   },
   {
     icon: "ti-route",
-    name: "Sampahku Harus Ke Mana?",
-    desc: "Alat bantu keputusan; solusi tepat dalam ≤ 4 pertanyaan.",
+    name: "Solusi penyetoran sampah",
+    desc: "Membimbing kamu untuk menentukan sampah kamu dibawa kemana",
     tag: "Solusi",
     href: "/solusi",
     hot: false,
@@ -105,8 +112,8 @@ const services = [
   },
   {
     icon: "ti-scan",
-    name: "Setor + AI Scanner",
-    desc: "Daftarkan penjemputan; foto sampah, AI kenali jenis & estimasi berat.",
+    name: "AI Scanner sampah",
+    desc: "Daftarkan penjemputan foto sampah, AI kenali jenis & estimasi berat.",
     tag: "Setor",
     href: "/setor",
     hot: true,
@@ -122,7 +129,7 @@ const services = [
   {
     icon: "ti-flag-3",
     name: "Lapor Sampah Liar",
-    desc: "Laporkan tumpukan liar ke DLH dengan lokasi & foto terformat.",
+    desc: "Laporkan tumpukan liar ke DLHK dengan lokasi & foto terformat.",
     tag: "Lapor",
     href: "/lapor",
     hot: false,
@@ -137,7 +144,7 @@ const services = [
   },
   {
     icon: "ti-robot",
-    name: "Luku Bot AI",
+    name: "Luku Bot",
     desc: "Optimasi rute setor & tips personal mingguan dari asisten AI.",
     tag: "AI",
     href: "/bot",
@@ -194,7 +201,7 @@ const loopSteps = [
     no: "04",
     title: "Raih Hadiahmu",
     desc: "Setiap kontribusi yang berhasil akan memberikan poin yang dapat ditukarkan dengan berbagai manfaat.",
-    cta: "Buka marketplace",
+    cta: "Buka toko",
     href: "/marketplace",
   },
   {
@@ -312,25 +319,25 @@ const testimonials = [
 const gallery = [
   {
     img: "/images/kegiatan-pilah.jpg",
-    title: "Pemilahan di rumah",
+    title: "Pemilahan sampah",
     meta: "Kelurahan Ubung",
     alt: "Warga memilah sampah ke dalam wadah terpisah di rumah",
   },
   {
     img: "/images/kegiatan-angkut.jpg",
-    title: "Truk masuk banjar",
+    title: "Pengangkutan sampah oleh truk",
     meta: "Padangsambian",
     alt: "Truk pengangkut sampah melintas di gang banjar",
   },
   {
     img: "/images/kegiatan-timbang.jpg",
-    title: "Penimbangan setoran",
+    title: "Penimbangan setoran sampah",
     meta: "Bank Sampah Melati",
     alt: "Petugas menimbang setoran sampah warga",
   },
   {
     img: "/images/kegiatan-olah.jpg",
-    title: "Diolah jadi kompos",
+    title: "pengolahan sampah rutin",
     meta: "TPS3R Sari Tani",
     alt: "Sampah organik diolah menjadi kompos di TPS3R",
   },
@@ -343,7 +350,7 @@ const faqData = [
   },
   {
     q: "Apakah harus punya akun untuk memakainya?",
-    a: "Tidak. Fitur inti seperti Peta titik sampah, Jadwal pengangkutan, decision tree “Sampahku ke mana?”, Direktori, dan Kalkulator bisa dipakai tanpa akun. Akun hanya diperlukan bila kamu ingin mengumpulkan Luku Coin dan menukarnya di Marketplace.",
+    a: "Tidak. Fitur inti seperti Peta titik sampah, Jadwal pengangkutan, decision tree “Sampahku ke mana?”, Direktori, dan Kalkulator bisa dipakai tanpa akun. Akun hanya diperlukan bila kamu ingin mengumpulkan Luku Coin dan menukarnya di Toko.",
   },
   {
     q: "Apa itu Luku Coin dan bagaimana cara mendapatkannya?",
@@ -351,7 +358,7 @@ const faqData = [
   },
   {
     q: "Luku Coin bisa ditukar dengan apa?",
-    a: "Di Marketplace, koin bisa ditukar dengan barang buatan sampah warga sendiri: pupuk kompos, kerajinan daur ulang, ecobrick, hingga material seperti paving blok. Reward bersifat digital untuk memotivasi memilah, bukan janji hadiah uang tunai.",
+    a: "Di Toko, koin bisa ditukar dengan barang buatan sampah warga sendiri: pupuk kompos, kerajinan daur ulang, ecobrick, hingga material seperti paving blok. Reward bersifat digital untuk memotivasi memilah, bukan janji hadiah uang tunai.",
   },
   {
     q: "Bagaimana AI Scanner mengenali sampah saya?",
@@ -374,24 +381,19 @@ const profileMenu = [
 const footerCols = [
   {
     title: "Layanan",
-    items: [
-      "Peta Interaktif",
-      "Jadwal",
-      "Sampahku Ke Mana?",
-      "Setor + AI Scanner",
-    ],
+    items: ["Peta TPS", "Jadwal", "Atur sampah kamu", "Setor sampah"],
   },
   {
-    title: "Ekonomi Sirkular",
+    title: "keuntungan LULUKU",
     items: [
-      "Luku Coin & Level",
-      "Marketplace",
-      "Voucher Saya",
+      "Hadiah dari setor sampah",
+      "Toko kerajinan",
+      "Penjemputan terjadwal",
       "Karbon Tracking",
     ],
   },
   {
-    title: "Sumber Daya",
+    title: "Sumber Edukasi",
     items: [
       "Pusat Edukasi",
       "Lapor Sampah Liar",
@@ -400,6 +402,20 @@ const footerCols = [
     ],
   },
 ];
+
+// Kontak di footer — data placeholder demo; ganti dengan kontak resmi saat rilis.
+const footerContact = {
+  email: "halo@luluku.id",
+  phone: "(0361) 123-456",
+  phoneHref: "tel:+62361123456",
+  address: "Denpasar, Bali, Indonesia",
+  socials: [
+    { icon: "ti-brand-instagram", label: "Instagram" },
+    { icon: "ti-brand-facebook", label: "Facebook" },
+    { icon: "ti-brand-x", label: "X (Twitter)" },
+    { icon: "ti-brand-youtube", label: "YouTube" },
+  ],
+};
 
 // In-page sections listed in the mobile sidebar for quick jumping around.
 const mobileLinks = [
@@ -572,9 +588,14 @@ export default function LandingPage() {
             href="#beranda"
             className="group flex flex-none items-center gap-[9px] focus-visible:outline-none"
           >
-            <span className="grid h-[37px] w-[37px] place-items-center rounded-[12px] bg-gradient-to-br from-primary to-deep text-[19px] text-white shadow-[0_6px_18px_rgba(43,87,72,.32),inset_0_1px_0_rgba(255,255,255,.25)] transition-transform duration-500 group-hover:rotate-[150deg]">
-              <i className="ti ti-recycle" />
-            </span>
+            <Image
+              src="/images/logo/logoluluku.svg"
+              alt="Logo LULUKU"
+              width={37}
+              height={37}
+              priority
+              className="h-[37px] w-[37px] flex-none rounded-[12px] object-cover shadow-[0_6px_18px_rgba(43,87,72,.32)] transition-transform duration-500 group-hover:scale-105"
+            />
             <span
               className={`text-[20px] font-extrabold tracking-[-.03em] transition-colors ${navText} ${navHover}`}
             >
@@ -623,8 +644,9 @@ export default function LandingPage() {
                   }`}
                 />
                 Service{" "}
-                <i
-                  className={`ti ti-chevron-down text-[15px] transition-transform duration-300 ${serviceOpen ? "rotate-180" : ""}`}
+                <Icon
+                  n="chevron-down"
+                  className={`text-[15px] transition-transform duration-300 ${serviceOpen ? "rotate-180" : ""}`}
                 />
               </button>
               {serviceOpen && (
@@ -644,7 +666,7 @@ export default function LandingPage() {
                         className="group/item flex items-start gap-3 rounded-[15px] p-[11px] text-ink transition-colors hover:bg-leaf"
                       >
                         <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[12px] bg-leaf text-[19px] text-primary transition-transform duration-300 group-hover/item:scale-110">
-                          <i className={`ti ${s.icon}`} />
+                          <Icon n={s.icon} />
                         </span>
                         <span className="block">
                           <span className="block text-[14px] font-bold text-deep">
@@ -666,14 +688,14 @@ export default function LandingPage() {
               className={`group relative rounded-full px-3.5 py-[9px] text-[15px] font-bold transition-colors duration-300 ${navText} ${navHover}`}
             >
               <span className="pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 group-hover:opacity-[.09]" />
-              Marketplace
+              Toko
             </Link>
           </div>
 
           {/* Right side */}
           <div className="ml-auto flex items-center gap-3.5">
-            <span className="hidden items-center gap-1.5 rounded-full border border-line2/70 bg-white/50 px-3 py-[7px] text-[13px] font-bold text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-md sm:flex">
-              <i className="ti ti-coin text-[16px] text-secondary" /> 1.240
+            <span className="hidden items-center gap-1.5 rounded-full border border-line2/70 bg-white/50 px-3 py-[7px] text-[13px] font-bold text-[#E4B028] shadow-[inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-md sm:flex">
+              <Icon n="coin" className="text-[16px] text-secondary" /> 1.240
             </span>
 
             <div data-menu className="relative">
@@ -685,20 +707,31 @@ export default function LandingPage() {
                 }}
                 className="flex cursor-pointer items-center gap-[9px] rounded-full border border-line/70 bg-white/60 p-[5px_10px_5px_5px] backdrop-blur-md transition-colors hover:border-secondary/70 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
-                <span className="relative grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-primary to-deep text-[13px] font-bold text-white ring-2 ring-white/70">
-                  WS
+                <span className="relative grid h-8 w-8 place-items-center rounded-full ring-2 ring-white/70">
+                  <span className="absolute inset-0 overflow-hidden rounded-full">
+                    <Photo
+                      src="/images/leaders/DanielAbou.jpeg"
+                      alt="Daniel Abou"
+                      sizes="32px"
+                      fallback={
+                        <span className="grid h-full w-full place-items-center bg-gradient-to-br from-primary to-deep text-[13px] font-bold text-white">
+                          DA
+                        </span>
+                      }
+                    />
+                  </span>
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4CAF6D]" />
                 </span>
                 <span className="hidden text-[13.5px] font-bold text-ink sm:block">
-                  Wayan S.
+                  Daniel Abou
                 </span>
-                <i className="ti ti-chevron-down text-[14px] text-muted" />
+                <Icon n="chevron-down" className="text-[14px] text-muted" />
               </button>
               {profileOpen && !menuOpen && (
                 <div className="absolute right-0 top-[calc(100%+12px)] w-[240px] animate-fade rounded-[20px] border border-white/60 bg-white/85 p-2 shadow-[0_28px_70px_rgba(39,51,56,.2)] backdrop-blur-2xl backdrop-saturate-150">
                   <div className="mb-1.5 border-b border-divide px-3 pb-3 pt-2.5">
                     <div className="text-[14px] font-bold text-deep">
-                      Wayan Sukra
+                      Daniel Abou
                     </div>
                     <div className="text-[12px] text-muted">
                       Kelurahan Ubung · Penjaga Lingkungan
@@ -711,8 +744,9 @@ export default function LandingPage() {
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2.5 rounded-[13px] px-3 py-[9px] text-[13.5px] font-semibold text-ink transition-colors hover:bg-leaf"
                     >
-                      <i
-                        className={`ti ${m.icon} text-[17px] text-secondary`}
+                      <Icon
+                        n={m.icon}
+                        className={`text-[17px] text-secondary`}
                       />
                       {m.label}
                     </Link>
@@ -723,7 +757,7 @@ export default function LandingPage() {
                     onClick={() => setProfileOpen(false)}
                     className="mt-1 flex items-center gap-2.5 border-t border-divide px-3 py-[9px] text-[13.5px] font-semibold text-danger transition-colors hover:bg-[#FBE9E7]"
                   >
-                    <i className="ti ti-logout text-[17px]" /> Keluar
+                    <Icon n="logout" className="text-[17px]" /> Keluar
                   </a>
                 </div>
               )}
@@ -735,7 +769,7 @@ export default function LandingPage() {
               aria-expanded={menuOpen}
               className={`grid h-10 w-10 place-items-center rounded-full text-[22px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:hidden ${navText} ${navHover}`}
             >
-              <i className="ti ti-menu-2" />
+              <Icon n="menu-2" />
             </button>
           </div>
         </div>
@@ -765,9 +799,13 @@ export default function LandingPage() {
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-[9px]"
             >
-              <span className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-primary text-[18px] text-white">
-                <i className="ti ti-recycle" />
-              </span>
+              <Image
+                src="/images/logo/logoluluku.svg"
+                alt="Logo LULUKU"
+                width={34}
+                height={34}
+                className="h-[34px] w-[34px] flex-none rounded-[10px] object-cover"
+              />
               <span className="text-[18px] font-extrabold tracking-[-.03em] text-deep">
                 LULUKU
               </span>
@@ -777,14 +815,15 @@ export default function LandingPage() {
               aria-label="Tutup menu"
               className="grid h-9 w-9 place-items-center rounded-full border border-line bg-white text-[20px] text-deep transition hover:bg-danger hover:text-white"
             >
-              <i className="ti ti-x" />
+              <Icon n="x" />
             </button>
           </div>
 
           {/* scrollable body */}
           <div className="flex-1 overflow-y-auto px-4 py-5">
             <span className="mb-2.5 flex w-fit items-center gap-1.5 rounded-full border border-line2 bg-accent-soft px-3 py-[7px] text-[13px] font-bold text-primary">
-              <i className="ti ti-coin text-[16px] text-secondary" /> 1.240 koin
+              <Icon n="coin" className="text-[16px] text-secondary" /> 1.240
+              koin
             </span>
 
             <div className="mb-1.5 mt-4 px-1.5 text-[11px] font-bold uppercase tracking-[.08em] text-muted">
@@ -799,7 +838,7 @@ export default function LandingPage() {
                   className="flex items-center gap-3 rounded-[12px] px-3 py-[11px] text-[15px] font-bold text-ink transition hover:bg-leaf hover:text-primary"
                 >
                   <span className="grid h-8 w-8 flex-none place-items-center rounded-[9px] bg-leaf text-[18px] text-primary">
-                    <i className={`ti ${l.icon}`} />
+                    <Icon n={l.icon} />
                   </span>
                   {l.label}
                 </a>
@@ -818,7 +857,7 @@ export default function LandingPage() {
                   className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-ink transition hover:bg-leaf"
                 >
                   <span className="grid h-8 w-8 flex-none place-items-center rounded-[9px] bg-leaf text-[17px] text-primary">
-                    <i className={`ti ${s.icon}`} />
+                    <Icon n={s.icon} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-deep">
                     {s.name}
@@ -837,18 +876,24 @@ export default function LandingPage() {
           <div className="flex flex-none flex-col gap-2.5 border-t border-line px-4 py-4">
             <Link
               href="/dashboard"
-              className="group inline-flex items-center justify-center gap-[9px] rounded-2xl bg-accent px-[26px] py-[15px] text-[16px] font-bold text-accent-ink shadow-[0_10px_28px_rgba(156,176,128,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(156,176,128,.5)] active:scale-[.97]"
+              className="group inline-flex items-center justify-center gap-[9px] rounded-2xl bg-[#E4B028] px-[26px] py-[15px] text-[16px] font-bold text-[#F4F1E9] shadow-[0_10px_28px_rgba(228,176,40,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(228,176,40,.5)] active:scale-[.97]"
             >
               Buka aplikasi
-              <i className="ti ti-arrow-right transition-transform group-hover:translate-x-1" />
+              <Icon
+                n="arrow-right"
+                className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
+              />
             </Link>
             <Link
               href="/marketplace"
               onClick={() => setMenuOpen(false)}
               className="flex items-center justify-center gap-2 rounded-2xl border border-line2 bg-white px-5 py-[13px] text-[15px] font-bold text-primary transition hover:bg-leaf"
             >
-              <i className="ti ti-building-store" /> Marketplace
+              <Icon n="building-store" /> Toko
             </Link>
+            <div className="pt-1.5 text-center text-[11.5px] leading-[1.5] text-soft">
+              © 2026 LULUKU · Going Green Through Smart Digital Solutions
+            </div>
           </div>
         </aside>
       </div>
@@ -894,10 +939,6 @@ export default function LandingPage() {
 
             <div className="relative mx-auto grid max-w-[1320px] grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-center gap-[52px] px-6 pb-[104px] pt-[104px]">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-secondary/35 bg-secondary/[.16] px-3.5 py-[7px] text-[12.5px] font-bold tracking-[.02em] text-mint">
-                  <span className="h-2 w-2 animate-pulse-soft rounded-full bg-mint" />{" "}
-                  Going Green · Ekonomi Sirkular Sampah
-                </span>
                 <h1 className="mt-[22px] text-[clamp(35px,5vw,55px)] font-extrabold leading-[1.07] tracking-[-.03em] text-white">
                   Bumi Tidak Pernah Membuang,
                   <br />
@@ -917,7 +958,10 @@ export default function LandingPage() {
                     className="group inline-flex items-center gap-[9px] rounded-2xl bg-accent px-[26px] py-[15px] text-[16px] font-bold text-accent-ink shadow-[0_10px_28px_rgba(156,176,128,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(156,176,128,.5)] active:scale-[.97]"
                   >
                     Buka aplikasi{" "}
-                    <i className="ti ti-arrow-right transition-transform group-hover:translate-x-1" />
+                    <Icon
+                      n="arrow-right"
+                      className="transition-transform group-hover:translate-x-1"
+                    />
                   </Link>
 
                   {/* Tombol sekunder */}
@@ -926,7 +970,7 @@ export default function LandingPage() {
                     className="group inline-flex items-center gap-[9px] rounded-2xl border border-white/20 bg-white/[.08] px-6 py-[15px] text-[16px] font-bold text-[#F4F1E9] transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[.16] active:scale-[.97]"
                   >
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15 text-[#F4F1E9] transition-transform group-hover:scale-110">
-                      <i className="ti ti-player-play text-[13px]" />
+                      <Icon n="player-play" className="text-[13px]" />
                     </span>{" "}
                     <span className="text-[#F4F1E9] [text-shadow:0_1px_2px_rgba(0,0,0,.2)]">
                       Lihat cara kerja
@@ -938,7 +982,7 @@ export default function LandingPage() {
               <div className="animate-float rounded-[24px] border border-white/[.12] bg-white/[.05] p-7 shadow-[0_30px_70px_rgba(0,0,0,.3)] backdrop-blur-[6px]">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.04em] text-[#99A496]">
-                    <i className="ti ti-map-pin" /> Sampah Bali · realtime
+                    <Icon n="map-pin" /> Sampah Bali · realtime
                   </span>
                   <span className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[.08em] text-[#FF8A80]">
                     <span className="h-2 w-2 animate-pulse-soft rounded-full bg-[#FF5A4D]" />
@@ -1054,7 +1098,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-5">
               <Reveal className="max-w-[620px]">
                 <Kicker>Tujuan LULUKU</Kicker>
-                <h2 className={H2}>Visi yang jelas, misi yang Lorem Ipsum.</h2>
+                <h2 className={H2}>Visi yang jelas, misi yang Berdampak.</h2>
               </Reveal>
             </div>
 
@@ -1090,21 +1134,27 @@ export default function LandingPage() {
               </Reveal>
               <div className="grid gap-x-12 gap-y-7 pt-2 sm:grid-cols-2">
                 {misi.map((m, i) => (
-                  <Reveal
-                    key={m.no}
-                    delay={(i % 4) * 80}
-                    className="group flex items-start gap-5"
-                  >
-                    <span className="mt-[3px] text-[12.5px] font-extrabold tracking-[.08em] text-soft transition-colors group-hover:text-primary">
-                      {m.no}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[16.5px] font-bold tracking-[-.01em] text-deep">
-                        {m.title}
+                  <Reveal key={m.no} delay={(i % 4) * 80}>
+                    {/* -m-4/p-4 menjaga posisi saat diam tetap sama; kartu baru
+                        "muncul" (lift + bayangan + bar aksen) ketika di-hover. */}
+                    {/* h-[calc(100%+2rem)] = tinggi baris grid + kompensasi -m-4,
+                        supaya keempat frame sama tinggi mengikuti teks terpanjang. */}
+                    <div className="group relative -m-4 flex h-[calc(100%+2rem)] items-start gap-5 rounded-[18px] p-4 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:bg-white hover:shadow-[0_20px_50px_rgba(14,61,36,.12)]">
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-5 left-0 w-[3px] origin-top scale-y-0 rounded-full bg-primary transition-transform duration-300 ease-out group-hover:scale-y-100"
+                      />
+                      <span className="mt-[3px] inline-block origin-top-left text-[12.5px] font-extrabold tracking-[.08em] text-soft transition-all duration-300 group-hover:scale-125 group-hover:text-primary">
+                        {m.no}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[16.5px] font-bold tracking-[-.01em] text-deep transition-colors duration-300 group-hover:text-primary">
+                          {m.title}
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-muted transition-colors duration-300 group-hover:text-[#3E4B54]">
+                          {m.desc}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">
-                        {m.desc}
-                      </p>
                     </div>
                   </Reveal>
                 ))}
@@ -1123,9 +1173,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap items-end justify-between gap-5">
                 <Reveal className="max-w-[620px]">
                   <Kicker>Cara kerja LULUKU</Kicker>
-                  <h2 className={H2}>
-                    Begini LULUKU bekerja — lima langkah, satu lingkaran.
-                  </h2>
+                  <h2 className={H2}>Begini alur setor sampah di LULUKU</h2>
                 </Reveal>
               </div>
 
@@ -1186,7 +1234,10 @@ export default function LandingPage() {
                           className={`mt-3 flex h-[22px] items-center gap-1.5 text-[13px] font-bold text-primary transition-opacity duration-300 ${current ? "opacity-100" : "opacity-0"}`}
                         >
                           {l.cta}
-                          <i className="ti ti-arrow-narrow-right transition-transform group-hover:translate-x-1" />
+                          <Icon
+                            n="arrow-narrow-right"
+                            className="transition-transform group-hover:translate-x-1"
+                          />
                         </span>
                       </Link>
                     </Reveal>
@@ -1252,14 +1303,14 @@ export default function LandingPage() {
             <div className="mx-auto max-w-[1320px] px-6">
               <Reveal className="mx-auto max-w-[640px] text-center">
                 <div className="flex justify-center">
-                  <Kicker>Cerita warga</Kicker>
+                  <Kicker>Kata warga</Kicker>
                 </div>
                 <h2 className={H2}>
-                  Sudah jadi kebiasaan baik keluarga di Denpasar.
+                  Sudah jadi kebiasaan baik keluarga di Bali.
                 </h2>
                 <p className="mt-3.5 text-[16px] text-muted">
-                  Dari ibu rumah tangga sampai anak muda — memilah kini terasa
-                  mudah dan berarti.
+                  Banyak yang sudah membuktikan bagaimana pengaruh LULUKU dalam
+                  pengelolan sampah mereka.
                 </p>
               </Reveal>
             </div>
@@ -1280,7 +1331,7 @@ export default function LandingPage() {
                         <div
                           role="img"
                           aria-label="Lima dari lima bintang"
-                          className="flex items-center gap-1 text-accent"
+                          className="flex items-center gap-1 text-gold"
                         >
                           {[0, 1, 2, 3, 4].map((s) => (
                             <i
@@ -1321,10 +1372,8 @@ export default function LandingPage() {
           >
             <div className="flex flex-wrap items-end justify-between gap-5">
               <Reveal className="max-w-[620px]">
-                <Kicker>Dokumentasi Kegiatan</Kicker>
-                <h2 className={H2}>
-                  Pengangkutan yang benar-benar jalan, tiap minggu.
-                </h2>
+                <Kicker>Galeri Kegiatan</Kicker>
+                <h2 className={H2}>Rutinitas kegiatan tim LULUKU</h2>
               </Reveal>
             </div>
 
@@ -1383,23 +1432,29 @@ export default function LandingPage() {
               />
               <div className="relative grid items-center gap-8 md:grid-cols-[1.3fr_1fr]">
                 <div>
-                  <Kicker>Marketplace LULUKU</Kicker>
+                  <Kicker>Toko LULUKU</Kicker>
                   <h2 className={H2}>
-                    Tukar koinmu jadi barang — buatan sampah warga sendiri.
+                    Tukar LUKU koin kamu menjadi barang yang kamu butuhkan.
                   </h2>
                   <p className="mt-3.5 max-w-[520px] text-[16px] leading-[1.6] text-muted">
-                    Kompos, kerajinan, ecobrick, hingga paving blok. Semua bisa
-                    ditebus dengan Luku Coin hasil setoranmu — dan setiap barang
-                    menyerap sampah nyata.
+                    Hiasan dekorasi hingga barang barang yang menunjang
+                    kehidupan kamu sehari hari ada di toko LULUKU dan pastinya
+                    dari sampah yang sudah di daur ulang!
                   </p>
                   <Link
                     href="/marketplace"
                     className="group/btn relative mt-7 inline-flex items-center gap-2.5 overflow-hidden rounded-2xl bg-primary px-7 py-[15px] text-[16px] font-bold text-[#F4F1E9] shadow-[0_12px_30px_rgba(43,87,72,.28)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-[.97]"
                   >
                     <span className="relative z-10 flex items-center gap-2.5 text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
-                      <i className="ti ti-building-store text-[19px] text-[#F4F1E9]" />
-                      Jelajahi Marketplace
-                      <i className="ti ti-arrow-right text-[#F4F1E9] transition-transform group-hover/btn:translate-x-1" />
+                      <Icon
+                        n="building-store"
+                        className="text-[19px] text-[#F4F1E9]"
+                      />
+                      Jelajahi Toko
+                      <Icon
+                        n="arrow-right"
+                        className="text-[#F4F1E9] transition-transform group-hover/btn:translate-x-1"
+                      />
                     </span>
                   </Link>
                 </div>
@@ -1407,7 +1462,7 @@ export default function LandingPage() {
                 the marketplace. Rotation pauses while it is hovered/focused. */}
                 <Link
                   href="/marketplace"
-                  aria-label="Jelajahi Marketplace LULUKU"
+                  aria-label="Jelajahi Toko LULUKU"
                   onMouseEnter={() => setPromoPaused(true)}
                   onMouseLeave={() => setPromoPaused(false)}
                   onFocus={() => setPromoPaused(true)}
@@ -1476,9 +1531,9 @@ export default function LandingPage() {
           >
             <div className="flex flex-wrap items-end justify-between gap-5">
               <Reveal className="max-w-[620px]">
-                <Kicker>Pusat edukasi</Kicker>
+                <Kicker>LULUKU mengedukasi</Kicker>
                 <h2 className={H2}>
-                  Bacaan singkat &lt; 2 menit yang langsung bisa dipakai.
+                  Ayo mulai memahami sampah kamu dan cara mengolahnya!
                 </h2>
               </Reveal>
             </div>
@@ -1566,7 +1621,10 @@ export default function LandingPage() {
                     <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
                       Tanya Luku Bot
                     </span>
-                    <i className="ti ti-arrow-right text-[#F4F1E9] transition-transform group-hover:translate-x-1" />
+                    <Icon
+                      n="arrow-right"
+                      className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
+                    />
                   </Link>
                 </div>
               </Reveal>
@@ -1595,16 +1653,13 @@ export default function LandingPage() {
                 }}
               />
               <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/[.12] px-3.5 py-[7px] text-[12px] font-extrabold uppercase tracking-[.09em] text-mint">
-                  <i className="ti ti-sparkles" /> Mulai Setoran kamu
-                </span>
                 <h2 className="mx-auto mt-5 max-w-[720px] text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.12] tracking-[-.02em] text-white">
                   Mulai hari ini dari langkah kecil. Karena setiap langkah kecil
                   membawa perubahan besar.
                 </h2>
                 <p className="mx-auto mt-[18px] max-w-[560px] text-[17px] text-[#C2CCBD]">
-                  Bersama LULUKU, pengelolaan sampah menjadi lebih mudah,
-                  transparan, dan bermakna. Mulailah hari ini dan jadilah bagian
+                  Bersama LULUKU, pengelolaan sampah kamu menjadi lebih mudah,
+                  transparan, dan berguna. Mulailah hari ini dan jadilah bagian
                   dari perubahan menuju lingkungan yang lebih berkelanjutan.
                 </p>
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -1612,7 +1667,10 @@ export default function LandingPage() {
                     href="/setor"
                     className="group inline-flex items-center gap-[9px] rounded-2xl bg-accent px-7 py-[15px] text-[16px] font-bold text-accent-ink shadow-[0_10px_28px_rgba(156,176,128,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(156,176,128,.5)] active:scale-[.97]"
                   >
-                    <i className="ti ti-scan transition-transform group-hover:rotate-6" />
+                    <Icon
+                      n="scan"
+                      className="transition-transform group-hover:rotate-6"
+                    />
                     Daftarkan penjemputan
                   </Link>
 
@@ -1623,7 +1681,10 @@ export default function LandingPage() {
                     <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
                       Coba tanpa akun
                     </span>
-                    <i className="ti ti-arrow-right text-[#F4F1E9] transition-transform group-hover:translate-x-1" />
+                    <Icon
+                      n="arrow-right"
+                      className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
+                    />
                   </Link>
                 </div>
               </div>
@@ -1640,7 +1701,7 @@ export default function LandingPage() {
                 <Kicker>Kenal Lebih LULUKU</Kicker>
               </div>
               <h2 className={H2}>
-                Masih ada yang kamu bingung? Ini jawabannya.
+                Masih ada yang Membuat kamu bingung? Ini jawabannya.
               </h2>
             </Reveal>
             <div className="mt-9 flex flex-col gap-3">
@@ -1661,7 +1722,7 @@ export default function LandingPage() {
                       <span
                         className={`grid h-8 w-8 flex-none place-items-center rounded-[10px] text-[19px] transition-transform ${open ? "rotate-45 bg-primary text-white" : "bg-leaf text-primary"}`}
                       >
-                        <i className="ti ti-plus" />
+                        <Icon n="plus" />
                       </span>
                     </button>
                     <div
@@ -1680,7 +1741,7 @@ export default function LandingPage() {
               Masih ada pertanyaan lain?{" "}
               <Link href="/bot" className="font-bold">
                 Tanya Luku Bot AI{" "}
-                <i className="ti ti-arrow-right text-[13px]" />
+                <Icon n="arrow-right" className="text-[13px]" />
               </Link>
             </div>
           </section>
@@ -1692,16 +1753,20 @@ export default function LandingPage() {
             <div className="mx-auto grid max-w-[1320px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-10 px-6 pb-10 pt-14">
               <div className="max-w-[280px]">
                 <div className="flex items-center gap-[9px]">
-                  <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-secondary text-[18px] text-[#1C2529]">
-                    <i className="ti ti-recycle" />
-                  </span>
+                  <Image
+                    src="/images/logo/logoluluku.svg"
+                    alt="Logo LULUKU"
+                    width={32}
+                    height={32}
+                    className="h-8 w-8 flex-none rounded-[10px] object-cover"
+                  />
                   <span className="text-[19px] font-extrabold tracking-[-.02em] text-white">
                     LULUKU
                   </span>
                 </div>
                 <p className="mt-4 text-[13.5px] leading-[1.6] text-[#99A496]">
-                  Solusi digital pengangkutan &amp; ekonomi sirkular sampah.
-                  Website statis, ringan, dan tetap berfungsi tanpa koneksi.
+                  Solusi digital pengangkutan sampah &amp; pusat informasi
+                  mengenai sampah rumah kamu.
                 </p>
               </div>
               {footerCols.map((c) => (
@@ -1722,16 +1787,51 @@ export default function LandingPage() {
                   </div>
                 </div>
               ))}
+              <div>
+                <div className="text-[13px] font-bold uppercase tracking-[.06em] text-[#ECF0EA]">
+                  Kontak
+                </div>
+                <div className="mt-4 flex flex-col gap-2.5">
+                  <a
+                    href={`mailto:${footerContact.email}`}
+                    className="flex items-center gap-2.5 text-[14px] text-[#99A496] hover:text-mint"
+                  >
+                    <Icon n="mail" className="text-[17px] text-secondary" />
+                    {footerContact.email}
+                  </a>
+                  <a
+                    href={footerContact.phoneHref}
+                    className="flex items-center gap-2.5 text-[14px] text-[#99A496] hover:text-mint"
+                  >
+                    <Icon n="phone" className="text-[17px] text-secondary" />
+                    {footerContact.phone}
+                  </a>
+                  <span className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-[#99A496]">
+                    <Icon
+                      n="map-pin"
+                      className="mt-[2px] text-[17px] text-secondary"
+                    />
+                    {footerContact.address}
+                  </span>
+                </div>
+                <div className="mt-5 flex gap-2.5">
+                  {footerContact.socials.map((s) => (
+                    <a
+                      key={s.label}
+                      href="#beranda"
+                      aria-label={s.label}
+                      title={s.label}
+                      className="grid h-9 w-9 place-items-center rounded-[10px] bg-white/[.06] text-[18px] text-[#C2CCBD] transition hover:-translate-y-0.5 hover:bg-secondary hover:text-[#1C2529]"
+                    >
+                      <Icon n={s.icon} />
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="border-t border-white/[.08]">
-              <div className="mx-auto flex max-w-[1320px] flex-wrap justify-between gap-3 px-6 py-5 text-[12.5px] text-[#79857A]">
-                <span>
-                  © 2026 LULUKU · Going Green Through Smart Digital Solutions
-                </span>
-                <span>
-                  Data setoran bersifat self-reported · reward digital =
-                  motivasi, bukan janji hadiah
-                </span>
+            <div className="border-t border-white/10">
+              <div className="mx-auto flex max-w-[1320px] flex-wrap justify-between justify-center gap-3 px-6 py-5 text-[12.5px] text-white">
+                <span>© 2026 LULUKU</span>
               </div>
             </div>
           </footer>

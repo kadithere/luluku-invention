@@ -3,10 +3,23 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Photo from "@/src/components/Photo";
-import { LOCS, RATES, WASTE_TYPES, WZ_SLOTS, enrich, fmtRp, type Category, type EnrichedLoc } from "@/src/lib/data";
+import Icon from "@/src/components/Icon";
+import {
+  LOCS,
+  RATES,
+  WASTE_TYPES,
+  WZ_SLOTS,
+  enrich,
+  estimatePickupCost,
+  fmtRp,
+  haversineKm,
+  type Category,
+  type EnrichedLoc,
+} from "@/src/lib/data";
 
 type Scan = "idle" | "scanning" | "done";
 type Method = "" | "jemput" | "antar";
+type GeoStatus = "idle" | "loading" | "done" | "denied" | "unsupported";
 
 const WZ_STEP_LABELS = ["Metode", "Titik", "Jadwal", "Data"];
 const WZ_LOC_CATS: Category[] = ["bank", "tps3r", "jasa"];
@@ -47,7 +60,16 @@ const STEP_ART: Record<
 };
 
 // Waste types the "AI" can plausibly recognise from a photo (excludes Residu/B3).
-const AI_TYPES = ["PET", "HDPE", "Kardus", "Kertas", "Kaleng", "Kaca", "Organik", "Elektronik"] as const;
+const AI_TYPES = [
+  "PET",
+  "HDPE",
+  "Kardus",
+  "Kertas",
+  "Kaleng",
+  "Kaca",
+  "Organik",
+  "Elektronik",
+] as const;
 
 interface Detection {
   type: string;
@@ -146,17 +168,43 @@ function analyzeImage(url: string): Promise<Detection> {
         const variance = vals.reduce((acc, v) => acc + (v - mean) ** 2, 0) / n;
         const contrast = Math.sqrt(variance);
 
-        const band = (x: number, lo: number, hi: number) => (x >= lo && x <= hi ? 1 : 0);
+        const band = (x: number, lo: number, hi: number) =>
+          x >= lo && x <= hi ? 1 : 0;
 
         const scores: Record<string, number> = {
           Organik: greenF * 2.4 + band(sat, 0.22, 1) * 0.3,
-          Kardus: warmF * 2.1 + band(bright, 0.3, 0.72) * 0.45 + band(sat, 0.12, 0.55) * 0.25,
-          Kertas: band(bright, 0.72, 1) * 0.85 + grayF * 0.9 + warmF * 0.25 - contrast * 0.6,
-          Kaleng: band(bright, 0.4, 0.85) * 0.5 + grayF * 1.15 + contrast * 0.9 + blueF * 0.2,
-          Kaca: band(bright, 0.58, 1) * 0.5 + blueF * 1.0 + greenF * 0.45 + grayF * 0.35 + contrast * 0.4,
-          PET: band(bright, 0.6, 1) * 0.6 + grayF * 0.75 + blueF * 0.55 + contrast * 0.7,
-          HDPE: band(sat, 0.3, 1) * 0.7 + (warmF + blueF) * 0.7 + band(bright, 0.4, 1) * 0.2 - greenF * 0.5,
-          Elektronik: darkF * 2.0 + band(bright, 0, 0.4) * 0.5 + band(sat, 0, 0.45) * 0.2,
+          Kardus:
+            warmF * 2.1 +
+            band(bright, 0.3, 0.72) * 0.45 +
+            band(sat, 0.12, 0.55) * 0.25,
+          Kertas:
+            band(bright, 0.72, 1) * 0.85 +
+            grayF * 0.9 +
+            warmF * 0.25 -
+            contrast * 0.6,
+          Kaleng:
+            band(bright, 0.4, 0.85) * 0.5 +
+            grayF * 1.15 +
+            contrast * 0.9 +
+            blueF * 0.2,
+          Kaca:
+            band(bright, 0.58, 1) * 0.5 +
+            blueF * 1.0 +
+            greenF * 0.45 +
+            grayF * 0.35 +
+            contrast * 0.4,
+          PET:
+            band(bright, 0.6, 1) * 0.6 +
+            grayF * 0.75 +
+            blueF * 0.55 +
+            contrast * 0.7,
+          HDPE:
+            band(sat, 0.3, 1) * 0.7 +
+            (warmF + blueF) * 0.7 +
+            band(bright, 0.4, 1) * 0.2 -
+            greenF * 0.5,
+          Elektronik:
+            darkF * 2.0 + band(bright, 0, 0.4) * 0.5 + band(sat, 0, 0.45) * 0.2,
         };
 
         const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
@@ -166,7 +214,9 @@ function analyzeImage(url: string): Promise<Detection> {
 
         if (topScore < 0.18) return reject(new Error("low-signal")); // near-blank → let fallback decide
 
-        let confidence = Math.round(81 + Math.min(topScore, 1) * 9 + Math.min(margin, 0.6) * 12);
+        let confidence = Math.round(
+          81 + Math.min(topScore, 1) * 9 + Math.min(margin, 0.6) * 12,
+        );
         confidence = Math.max(80, Math.min(97, confidence));
 
         resolve({
@@ -196,12 +246,39 @@ export default function SetorPage() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [confidence, setConfidence] = useState(0);
   const [done, setDone] = useState(false);
+  const [geoStatus, setGeoStatus] = useState<GeoStatus>("idle");
+  const [userCoords, setUserCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => () => {
-    if (scanTimer.current) clearTimeout(scanTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (scanTimer.current) clearTimeout(scanTimer.current);
+    },
+    [],
+  );
+
+  // Biaya penjemputan (metode "jemput" saja) butuh jarak ke titik layanan —
+  // minta lokasi pengguna begitu metode "Dijemput" dipilih (dipicu dari klik,
+  // bukan efek, supaya tidak diam-diam meminta izin browser).
+  const detectLocation = (force = false) => {
+    if (!force && geoStatus !== "idle") return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoStatus("unsupported");
+      return;
+    }
+    setGeoStatus("loading");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setUserCoords({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setGeoStatus("done");
+      },
+      () => setGeoStatus("denied"),
+    );
+  };
 
   const wzLocs = LOCS.filter((l) => WZ_LOC_CATS.includes(l.cat)).map(enrich);
 
@@ -232,6 +309,8 @@ export default function SetorPage() {
     setPhoto(null);
     setConfidence(0);
     setDone(false);
+    setGeoStatus("idle");
+    setUserCoords(null);
   };
 
   // User picked/took a photo → read it for preview, then run the AI scan on it.
@@ -254,7 +333,11 @@ export default function SetorPage() {
     const started = Date.now();
     // Actually inspect the pixels; fall back to a stable seed if that can't run.
     analyzeImage(url)
-      .catch(() => detectFromSeed(hashStr(`${file.name}-${file.size}-${file.lastModified}`)))
+      .catch(() =>
+        detectFromSeed(
+          hashStr(`${file.name}-${file.size}-${file.lastModified}`),
+        ),
+      )
       .then((d) => {
         // Keep the "analysing" animation visible for at least ~1.6s so it reads as work.
         const wait = Math.max(0, 1600 - (Date.now() - started));
@@ -275,6 +358,17 @@ export default function SetorPage() {
   const estCo2 = (rate.co2 * w).toFixed(1) + " kg";
   const sourceLabel = source === "ai" ? "Terdeteksi AI" : "Diisi manual";
 
+  // Estimasi biaya penjemputan — hanya untuk metode "jemput"; jarak dari
+  // lokasi pengguna (geolokasi) ke titik layanan yang dipilih.
+  const distanceKm =
+    method === "jemput" && loc && userCoords
+      ? haversineKm(userCoords.lat, userCoords.lng, loc.lat, loc.lng)
+      : null;
+  const pickupCost =
+    method === "jemput" && distanceKm != null && type && w > 0
+      ? estimatePickupCost(distanceKm, type, w)
+      : null;
+
   const methCls = (on: boolean) =>
     `flex cursor-pointer items-center gap-[13px] rounded-[14px] border-[1.5px] p-[15px] text-left ${on ? "border-primary bg-leaf" : "border-line bg-white"}`;
 
@@ -285,40 +379,102 @@ export default function SetorPage() {
         ? "Setoran antar-sendiri tercatat. Bawa sampahmu ke titik layanan; petugas akan menimbang dan menyelesaikan setoran."
         : "Kami mengingatkanmu H-1. Truk datang sesuai slot; setelah ditimbang, status berubah jadi Selesai dan Luku Coin cair penuh.";
     const summary = [
-      { k: "Metode", v: method === "antar" ? "Antar sendiri" : "Dijemput DLHK" },
+      {
+        k: "Metode",
+        v: method === "antar" ? "Antar sendiri" : "Dijemput DLHK",
+      },
       { k: "Titik layanan", v: loc ? loc.name : "—" },
       { k: "Jadwal", v: method === "antar" ? "Kapan saja" : slot || "—" },
-      { k: "Sampah", v: `${type || "—"} · ${weight || "0"} kg (${sourceLabel.toLowerCase()})` },
+      {
+        k: "Sampah",
+        v: `${type || "—"} · ${weight || "0"} kg (${sourceLabel.toLowerCase()})`,
+      },
       { k: "Estimasi", v: `${estKoin} koin · ${estCo2} CO₂` },
     ];
     return (
       <div className="animate-fade mx-auto max-w-[620px]">
         <div className="pt-2.5 text-center">
           <span className="mx-auto grid h-[72px] w-[72px] place-items-center rounded-full bg-leaf text-[38px] text-primary">
-            <i className="ti ti-circle-check" />
+            <Icon n="circle-check" />
           </span>
-          <div className="mt-4 text-[24px] font-extrabold text-deep">Setoran {status}!</div>
-          <div className="mx-auto mt-1.5 max-w-[420px] text-[14px] text-muted">{msg}</div>
+          <div className="mt-4 text-[24px] font-extrabold text-deep">
+            Setoran {status}!
+          </div>
+          <div className="mx-auto mt-1.5 max-w-[420px] text-[14px] text-muted">
+            {msg}
+          </div>
           <div className="mx-auto mt-5 max-w-[420px] rounded-2xl border border-line bg-white p-5 text-left">
             {summary.map((r) => (
-              <div key={r.k} className="flex justify-between gap-3 border-b border-divide py-[9px] text-[14px]">
+              <div
+                key={r.k}
+                className="flex justify-between gap-3 border-b border-divide py-[9px] text-[14px]"
+              >
                 <span className="text-muted">{r.k}</span>
                 <span className="text-right font-bold text-ink">{r.v}</span>
               </div>
             ))}
+            {method === "jemput" &&
+              (pickupCost ? (
+                <div className="mt-3 rounded-[12px] border border-[#F3D9A8] bg-[#FFF7ED] p-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-1.5 text-[13.5px] font-bold text-deep">
+                      <Icon n="truck-delivery" className="text-warn" /> Biaya
+                      penjemputan
+                    </span>
+                    <span className="text-[19px] font-extrabold text-warn">
+                      {fmtRp(pickupCost.total)}
+                    </span>
+                  </div>
+                  <div className="mt-2 grid gap-1 border-t border-[#F3D9A8] pt-2 text-[11.5px] text-muted">
+                    <div className="flex justify-between">
+                      <span>
+                        Jarak ke {loc?.name} (±
+                        {pickupCost.distanceKm.toFixed(1)} km)
+                      </span>
+                      <span>{fmtRp(pickupCost.jarak)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>
+                        Penanganan {type} ({weight} kg)
+                      </span>
+                      <span>{fmtRp(pickupCost.berat)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Biaya dasar</span>
+                      <span>{fmtRp(pickupCost.base)}</span>
+                    </div>
+                  </div>
+                  <div className="mt-2 text-[11px] text-soft">
+                    Dibayar saat truk tiba, disesuaikan dengan berat timbangan
+                    petugas.
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 rounded-[12px] border border-line2 bg-[#F7FAF8] p-3 text-[12px] text-muted">
+                  Biaya penjemputan dihitung dari jarak, jenis &amp; berat —
+                  aktifkan izin lokasi saat mendaftar untuk melihat estimasinya.
+                </div>
+              ))}
             <div className="mt-3 flex gap-[7px] rounded-[10px] bg-accent-soft px-3 py-2.5 text-[12px] text-warn">
-              <i className="ti ti-info-circle" />
+              <Icon n="info-circle" />
               <span>
-                Luku Coin penuh cair saat status <strong>Selesai</strong> (setelah ditimbang petugas).
+                Luku Coin penuh cair saat status <strong>Selesai</strong>{" "}
+                (setelah ditimbang petugas).
               </span>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-            <button onClick={() => router.push("/dashboard")} className="flex cursor-pointer items-center gap-2 rounded-[11px] border-none bg-primary px-[22px] py-[13px] text-[14.5px] font-bold text-white">
-              <i className="ti ti-layout-dashboard" /> Ke Dashboard
+            <button
+              onClick={() => router.push("/dashboard")}
+              className="flex cursor-pointer items-center gap-2 rounded-[11px] border-none bg-primary px-[22px] py-[13px] text-[14.5px] font-bold text-white"
+            >
+              <Icon n="layout-dashboard" /> Ke Dashboard
             </button>
-            <button onClick={reset} className="flex cursor-pointer items-center gap-[7px] rounded-[11px] border border-line2 bg-white px-[18px] py-[13px] text-[14.5px] font-bold text-primary">
-              <i className="ti ti-plus" /> Setor lagi
+            <button
+              onClick={reset}
+              className="flex cursor-pointer items-center gap-[7px] rounded-[11px] border border-line2 bg-white px-[18px] py-[13px] text-[14.5px] font-bold text-primary"
+            >
+              <Icon n="plus" /> Setor lagi
             </button>
           </div>
         </div>
@@ -332,248 +488,445 @@ export default function SetorPage() {
     <div className="animate-fade mx-auto max-w-[1100px]">
       <div className="grid items-start gap-[clamp(28px,4vw,56px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)]">
         <div className="mx-auto w-full max-w-[620px] lg:mx-0 lg:max-w-none">
-      <div className="text-[clamp(22px,3vw,30px)] font-extrabold tracking-[-.02em] text-deep">Daftarkan Penjemputan</div>
-      <div className="mt-1 text-[13px] text-muted">Mendaftar ke slot jadwal DLHK yang tersedia — bukan pesan truk on-demand.</div>
+          <div className="text-[clamp(22px,3vw,30px)] font-extrabold tracking-[-.02em] text-deep">
+            Daftarkan Penjemputan
+          </div>
+          <div className="mt-1 text-[13px] text-muted">
+            Mendaftar ke slot jadwal DLHK yang tersedia — bukan pesan truk
+            on-demand.
+          </div>
 
-      {/* step indicators */}
-      <div className="mt-7 flex items-center gap-1.5">
-        {WZ_STEP_LABELS.map((label, i) => {
-          const n = i + 1;
-          const stepDone = step > n;
-          const active = step === n;
-          return (
-            <div key={label} className="flex flex-1 flex-col gap-1.5">
-              <div className="h-1.5 rounded-full" style={{ background: stepDone ? "#1B5E3A" : active ? "#F9A826" : "#DCE6E0" }} />
-              <span className={`text-[10.5px] font-bold ${stepDone || active ? "text-deep" : "text-soft"}`}>{label}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-7 rounded-[18px] border border-line bg-white p-[22px]">
-        {/* step 1: method */}
-        {step === 1 && (
-          <>
-            <div className={stepTitle}>Pilih metode setor</div>
-            <div className="mt-4 grid gap-3">
-              <button onClick={() => setMethod("jemput")} className={methCls(method === "jemput")}>
-                <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-leaf text-[22px] text-primary">
-                  <i className="ti ti-truck-delivery" />
-                </span>
-                <span>
-                  <span className="block text-[15px] font-extrabold text-deep">Dijemput</span>
-                  <span className="block text-[12.5px] text-muted">Truk DLHK datang sesuai slot jadwal wilayahmu.</span>
-                </span>
-              </button>
-              <button onClick={() => setMethod("antar")} className={methCls(method === "antar")}>
-                <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-leaf text-[22px] text-primary">
-                  <i className="ti ti-walk" />
-                </span>
-                <span>
-                  <span className="block text-[15px] font-extrabold text-deep">Antar sendiri</span>
-                  <span className="block text-[12.5px] text-muted">Setor langsung ke titik layanan, kapan saja.</span>
-                </span>
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* step 2: location */}
-        {step === 2 && (
-          <>
-            <div className={stepTitle}>Pilih titik layanan</div>
-            <div className="mt-[3px] text-[12.5px] text-muted">Disarankan dari lokasi terdekatmu.</div>
-            <div className="mt-4 grid gap-2.5">
-              {wzLocs.map((l) => {
-                const on = loc?.name === l.name;
-                return (
-                  <button
-                    key={l.name}
-                    onClick={() => setLoc(l)}
-                    className={`flex cursor-pointer items-center gap-3 rounded-[13px] border-[1.5px] p-[13px] text-left ${on ? "border-primary bg-leaf" : "border-line bg-white"}`}
+          {/* step indicators */}
+          <div className="mt-7 flex items-center gap-1.5">
+            {WZ_STEP_LABELS.map((label, i) => {
+              const n = i + 1;
+              const stepDone = step > n;
+              const active = step === n;
+              return (
+                <div key={label} className="flex flex-1 flex-col gap-1.5">
+                  <div
+                    className="h-1.5 rounded-full"
+                    style={{
+                      background: stepDone
+                        ? "#1B5E3A"
+                        : active
+                          ? "#F9A826"
+                          : "#DCE6E0",
+                    }}
+                  />
+                  <span
+                    className={`text-[10.5px] font-bold ${stepDone || active ? "text-deep" : "text-soft"}`}
                   >
-                    <span className="grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[19px] text-white" style={{ background: l.catColor }}>
-                      <i className={`ti ${l.icon}`} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[14.5px] font-bold text-deep">{l.name}</span>
-                      <span className="block text-[12px] text-muted">
-                        {l.catLabel} · {l.area}
-                      </span>
-                    </span>
-                    <i className={`ti ${on ? "ti-circle-check-filled text-primary" : "ti-circle text-line2"} ml-auto text-[20px]`} />
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
 
-        {/* step 3: schedule */}
-        {step === 3 && (
-          <>
-            <div className={stepTitle}>{method === "antar" ? "Rencana antar (opsional)" : "Pilih slot jadwal penjemputan"}</div>
-            <div className="mt-4 grid gap-2.5">
-              {WZ_SLOTS.map((s) => {
-                const on = slot === s.day;
-                const cls = s.past
-                  ? "cursor-not-allowed border-[#EEF0F0] bg-[#F5F7F6] opacity-60"
-                  : on
-                    ? "cursor-pointer border-primary bg-leaf"
-                    : "cursor-pointer border-line bg-white";
-                return (
-                  <button key={s.day} disabled={s.past} onClick={() => !s.past && setSlot(s.day)} className={`flex items-center gap-3 rounded-[13px] border-[1.5px] p-[13px] text-left ${cls}`}>
-                    <span className={`grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[19px] ${s.past ? "bg-[#E5E9E7] text-[#9AA5AD]" : "bg-leaf text-primary"}`}>
-                      <i className="ti ti-calendar-event" />
+          <div className="mt-7 rounded-[18px] border border-line bg-white p-[22px]">
+            {/* step 1: method */}
+            {step === 1 && (
+              <>
+                <div className={stepTitle}>Pilih metode setor</div>
+                <div className="mt-4 grid gap-3">
+                  <button
+                    onClick={() => {
+                      setMethod("jemput");
+                      detectLocation();
+                    }}
+                    className={methCls(method === "jemput")}
+                  >
+                    <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-leaf text-[22px] text-primary">
+                      <Icon n="truck-delivery" />
                     </span>
                     <span>
-                      <span className={`block text-[14.5px] font-bold ${s.past ? "text-[#9AA5AD]" : "text-deep"}`}>{s.day}</span>
-                      <span className="block text-[12px] text-muted">{s.time}</span>
+                      <span className="block text-[15px] font-extrabold text-deep">
+                        Dijemput
+                      </span>
+                      <span className="block text-[12.5px] text-muted">
+                        Truk DLHK datang sesuai slot jadwal wilayahmu.
+                      </span>
                     </span>
-                    <i className={`ti ${on ? "ti-circle-check-filled text-primary" : s.past ? "ti-ban text-line2" : "ti-circle text-line2"} ml-auto text-[20px]`} />
                   </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {/* step 4: waste data + scanner */}
-        {step === 4 && (
-          <>
-            <div className={stepTitle}>Data sampah</div>
-
-            {scan === "idle" && (
-              <>
-                <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} className="hidden" />
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="mt-3.5 flex w-full cursor-pointer flex-col items-center rounded-2xl border-[1.5px] border-dashed border-line2 bg-[#F7FAF8] p-[26px] text-center hover:border-primary hover:bg-leaf"
-                >
-                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-leaf text-[28px] text-primary">
-                    <i className="ti ti-camera" />
-                  </span>
-                  <span className="mt-3.5 text-[15px] font-bold text-deep">Foto atau upload sampahmu, biar AI bantu kenali</span>
-                  <span className="mt-1 text-[12.5px] text-muted">AI mendeteksi jenis &amp; estimasi berat. Kamu tetap bisa mengoreksi.</span>
-                  <span className="mt-4 inline-flex items-center gap-2 rounded-[11px] bg-primary px-5 py-3 text-[14px] font-bold text-white">
-                    <i className="ti ti-photo-up" /> Pilih / ambil foto
-                  </span>
-                  <span className="mt-2 text-[11.5px] text-soft">Ketuk untuk memilih dari galeri atau kamera</span>
-                </button>
-                <div className="mt-3 text-center">
-                  <button onClick={() => { setScan("done"); setSource("manual"); }} className="cursor-pointer border-none bg-none text-[13px] font-semibold text-muted underline">
-                    atau isi manual
+                  <button
+                    onClick={() => setMethod("antar")}
+                    className={methCls(method === "antar")}
+                  >
+                    <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-leaf text-[22px] text-primary">
+                      <Icon n="walk" />
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-extrabold text-deep">
+                        Antar sendiri
+                      </span>
+                      <span className="block text-[12.5px] text-muted">
+                        Setor langsung ke titik layanan, kapan saja.
+                      </span>
+                    </span>
                   </button>
                 </div>
               </>
             )}
 
-            {scan === "scanning" && (
-              <div className="mt-3.5 rounded-2xl border border-line bg-deep p-[26px] text-center text-white">
-                <div className="relative mx-auto h-[160px] w-[160px] overflow-hidden rounded-2xl border border-mint/30 bg-[repeating-linear-gradient(45deg,#14503113,#14503113_8px,#1a5f3a22_8px,#1a5f3a22_16px)]">
-                  {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt="Foto sampah yang dipindai" className="absolute inset-0 h-full w-full object-cover" />
-                  ) : (
-                    <i className="ti ti-trash absolute inset-0 m-auto grid h-10 w-10 place-items-center text-[40px] text-mint/50" />
-                  )}
-                  <div className="absolute inset-0 bg-deep/25" />
-                  <div className="animate-scan absolute inset-x-0 top-0 h-[3px] bg-mint shadow-[0_0_12px_#8FE3B4]" />
+            {/* step 2: location */}
+            {step === 2 && (
+              <>
+                <div className={stepTitle}>Pilih titik layanan</div>
+                <div className="mt-[3px] text-[12.5px] text-muted">
+                  Disarankan dari lokasi terdekatmu.
                 </div>
-                <div className="mt-4 flex items-center justify-center gap-2 text-[14px] font-bold text-mint">
-                  <i className="ti ti-loader-2 animate-spin-slow" /> AI menganalisis foto…
+                <div className="mt-4 grid gap-2.5">
+                  {wzLocs.map((l) => {
+                    const on = loc?.name === l.name;
+                    return (
+                      <button
+                        key={l.name}
+                        onClick={() => setLoc(l)}
+                        className={`flex cursor-pointer items-center gap-3 rounded-[13px] border-[1.5px] p-[13px] text-left ${on ? "border-primary bg-leaf" : "border-line bg-white"}`}
+                      >
+                        <span
+                          className="grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[19px] text-white"
+                          style={{ background: l.catColor }}
+                        >
+                          <Icon n={l.icon} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[14.5px] font-bold text-deep">
+                            {l.name}
+                          </span>
+                          <span className="block text-[12px] text-muted">
+                            {l.catLabel} · {l.area}
+                          </span>
+                        </span>
+                        <Icon n={on ? "ti-circle-check-filled text-primary" : "ti-circle text-line2"} className={`ml-auto text-[20px]`} />
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
+              </>
             )}
 
-            {scan === "done" && (
-              <div className="mt-3.5">
-                {photo && (
-                  <div className="mb-3 flex items-center gap-3 rounded-[13px] border border-line bg-white p-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo} alt="Foto sampah" className="h-[54px] w-[54px] flex-none rounded-[10px] object-cover" />
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-bold text-deep">Foto terkirim</div>
-                      <div className="text-[11.5px] text-muted">AI mengenali dari foto ini</div>
-                    </div>
+            {/* step 3: schedule */}
+            {step === 3 && (
+              <>
+                <div className={stepTitle}>
+                  {method === "antar"
+                    ? "Rencana antar (opsional)"
+                    : "Pilih slot jadwal penjemputan"}
+                </div>
+                <div className="mt-4 grid gap-2.5">
+                  {WZ_SLOTS.map((s) => {
+                    const on = slot === s.day;
+                    const cls = s.past
+                      ? "cursor-not-allowed border-[#EEF0F0] bg-[#F5F7F6] opacity-60"
+                      : on
+                        ? "cursor-pointer border-primary bg-leaf"
+                        : "cursor-pointer border-line bg-white";
+                    return (
+                      <button
+                        key={s.day}
+                        disabled={s.past}
+                        onClick={() => !s.past && setSlot(s.day)}
+                        className={`flex items-center gap-3 rounded-[13px] border-[1.5px] p-[13px] text-left ${cls}`}
+                      >
+                        <span
+                          className={`grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[19px] ${s.past ? "bg-[#E5E9E7] text-[#9AA5AD]" : "bg-leaf text-primary"}`}
+                        >
+                          <Icon n="calendar-event" />
+                        </span>
+                        <span>
+                          <span
+                            className={`block text-[14.5px] font-bold ${s.past ? "text-[#9AA5AD]" : "text-deep"}`}
+                          >
+                            {s.day}
+                          </span>
+                          <span className="block text-[12px] text-muted">
+                            {s.time}
+                          </span>
+                        </span>
+                        <Icon n={on ? "ti-circle-check-filled text-primary" : s.past ? "ti-ban text-line2" : "ti-circle text-line2"} className={`ml-auto text-[20px]`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* step 4: waste data + scanner */}
+            {step === 4 && (
+              <>
+                <div className={stepTitle}>Data sampah</div>
+
+                {scan === "idle" && (
+                  <>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFile}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => { setScan("idle"); setPhoto(null); setType(""); setWeight(""); setSource(""); setConfidence(0); }}
-                      className="ml-auto flex flex-none cursor-pointer items-center gap-1.5 rounded-[9px] border border-line2 bg-white px-3 py-2 text-[12.5px] font-bold text-primary hover:bg-leaf"
+                      onClick={() => fileRef.current?.click()}
+                      className="mt-3.5 flex w-full cursor-pointer flex-col items-center rounded-2xl border-[1.5px] border-dashed border-line2 bg-[#F7FAF8] p-[26px] text-center hover:border-primary hover:bg-leaf"
                     >
-                      <i className="ti ti-camera-rotate" /> Ganti foto
+                      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-leaf text-[28px] text-primary">
+                        <Icon n="camera" />
+                      </span>
+                      <span className="mt-3.5 text-[15px] font-bold text-deep">
+                        Foto atau upload sampahmu, biar AI bantu kenali
+                      </span>
+                      <span className="mt-1 text-[12.5px] text-muted">
+                        AI mendeteksi jenis &amp; estimasi berat. Kamu tetap
+                        bisa mengoreksi.
+                      </span>
+                      <span className="mt-4 inline-flex items-center gap-2 rounded-[11px] bg-primary px-5 py-3 text-[14px] font-bold text-white">
+                        <Icon n="photo-up" /> Pilih / ambil foto
+                      </span>
+                      <span className="mt-2 text-[11.5px] text-soft">
+                        Ketuk untuk memilih dari galeri atau kamera
+                      </span>
                     </button>
-                  </div>
+                    <div className="mt-3 text-center">
+                      <button
+                        onClick={() => {
+                          setScan("done");
+                          setSource("manual");
+                        }}
+                        className="cursor-pointer border-none bg-none text-[13px] font-semibold text-muted underline"
+                      >
+                        atau isi manual
+                      </button>
+                    </div>
+                  </>
                 )}
-                <div className="flex items-center gap-2 rounded-[11px] border border-line2 bg-leaf px-3 py-2.5 text-[12.5px] font-semibold text-primary">
-                  <i className="ti ti-sparkles text-secondary" />
-                  {sourceLabel} · keyakinan {source === "ai" ? `${confidence}%` : "—"}
-                </div>
-                <label className="mt-3.5 block">
-                  <span className="text-[12.5px] font-bold text-muted">Jenis sampah</span>
-                  <div className="mt-2 flex flex-wrap gap-[7px]">
-                    {WASTE_TYPES.map((k) => {
-                      const on = type === k;
-                      return (
-                        <button
-                          key={k}
-                          onClick={() => { setType(k); setSource((s) => s || "manual"); }}
-                          className={`cursor-pointer rounded-full border-[1.5px] px-[13px] py-2 text-[13px] font-bold ${on ? "border-primary bg-leaf text-primary" : "border-line2 bg-white text-[#3E4B54]"}`}
-                        >
-                          {k}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </label>
-                <label className="mt-4 block">
-                  <span className="text-[12.5px] font-bold text-muted">
-                    Berat (kg) — <span className="text-warn">estimasi, wajib dikonfirmasi</span>
-                  </span>
-                  <input type="number" step="0.1" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} className="mt-2 w-full rounded-[11px] border border-line2 p-3 text-[15px] text-ink" />
-                </label>
-                <div className="mt-2 flex gap-1.5 text-[11.5px] text-soft">
-                  <i className="ti ti-info-circle" />
-                  Berat final ditentukan saat penimbangan petugas di hari penjemputan.
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  <div className="rounded-xl bg-accent-soft p-3 text-center">
-                    <div className="text-[11px] font-semibold text-warn">Est. koin</div>
-                    <div className="text-[18px] font-extrabold text-warn">
-                      <i className="ti ti-coin text-[14px] text-accent" /> {estKoin}
+
+                {scan === "scanning" && (
+                  <div className="mt-3.5 rounded-2xl border border-line bg-deep p-[26px] text-center text-white">
+                    <div className="relative mx-auto h-[160px] w-[160px] overflow-hidden rounded-2xl border border-mint/30 bg-[repeating-linear-gradient(45deg,#14503113,#14503113_8px,#1a5f3a22_8px,#1a5f3a22_16px)]">
+                      {photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={photo}
+                          alt="Foto sampah yang dipindai"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Icon n="trash" className="absolute inset-0 m-auto grid h-10 w-10 place-items-center text-[40px] text-mint/50" />
+                      )}
+                      <div className="absolute inset-0 bg-deep/25" />
+                      <div className="animate-scan absolute inset-x-0 top-0 h-[3px] bg-mint shadow-[0_0_12px_#8FE3B4]" />
+                    </div>
+                    <div className="mt-4 flex items-center justify-center gap-2 text-[14px] font-bold text-mint">
+                      <Icon n="loader-2" className="animate-spin-slow" /> AI
+                      menganalisis foto…
                     </div>
                   </div>
-                  <div className="rounded-xl bg-leaf p-3 text-center">
-                    <div className="text-[11px] font-semibold text-primary">Est. nilai</div>
-                    <div className="text-[15px] font-extrabold text-primary">{estRupiah}</div>
-                  </div>
-                  <div className="rounded-xl bg-leaf p-3 text-center">
-                    <div className="text-[11px] font-semibold text-primary">Est. CO₂</div>
-                    <div className="text-[15px] font-extrabold text-primary">{estCo2}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+                )}
 
-        {/* wizard nav */}
-        <div className="mt-[22px] flex gap-2.5">
-          {step > 1 && (
-            <button onClick={back} className="flex cursor-pointer items-center gap-1.5 rounded-[11px] border border-line2 bg-white px-[18px] py-3 text-[14px] font-bold text-ink">
-              <i className="ti ti-arrow-left" /> Kembali
-            </button>
-          )}
-          <button
-            onClick={next}
-            disabled={!nextOk}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[11px] border-none px-[18px] py-3 text-[14.5px] font-bold ${nextOk ? "cursor-pointer bg-accent text-accent-ink" : "cursor-not-allowed bg-[#EAEDEB] text-[#A9B2AB]"}`}
-          >
-            {step === 4 ? "Daftarkan setoran" : "Lanjut"} <i className="ti ti-arrow-right" />
-          </button>
-        </div>
-      </div>
+                {scan === "done" && (
+                  <div className="mt-3.5">
+                    {photo && (
+                      <div className="mb-3 flex items-center gap-3 rounded-[13px] border border-line bg-white p-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo}
+                          alt="Foto sampah"
+                          className="h-[54px] w-[54px] flex-none rounded-[10px] object-cover"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-bold text-deep">
+                            Foto terkirim
+                          </div>
+                          <div className="text-[11.5px] text-muted">
+                            AI mengenali dari foto ini
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScan("idle");
+                            setPhoto(null);
+                            setType("");
+                            setWeight("");
+                            setSource("");
+                            setConfidence(0);
+                          }}
+                          className="ml-auto flex flex-none cursor-pointer items-center gap-1.5 rounded-[9px] border border-line2 bg-white px-3 py-2 text-[12.5px] font-bold text-primary hover:bg-leaf"
+                        >
+                          <Icon n="camera-rotate" /> Ganti foto
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 rounded-[11px] border border-line2 bg-leaf px-3 py-2.5 text-[12.5px] font-semibold text-primary">
+                      <Icon n="sparkles" className="text-secondary" />
+                      {sourceLabel} · keyakinan{" "}
+                      {source === "ai" ? `${confidence}%` : "—"}
+                    </div>
+                    <label className="mt-3.5 block">
+                      <span className="text-[12.5px] font-bold text-muted">
+                        Jenis sampah
+                      </span>
+                      <div className="mt-2 flex flex-wrap gap-[7px]">
+                        {WASTE_TYPES.map((k) => {
+                          const on = type === k;
+                          return (
+                            <button
+                              key={k}
+                              onClick={() => {
+                                setType(k);
+                                setSource((s) => s || "manual");
+                              }}
+                              className={`cursor-pointer rounded-full border-[1.5px] px-[13px] py-2 text-[13px] font-bold ${on ? "border-primary bg-leaf text-primary" : "border-line2 bg-white text-[#3E4B54]"}`}
+                            >
+                              {k}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </label>
+                    <label className="mt-4 block">
+                      <span className="text-[12.5px] font-bold text-muted">
+                        Berat (kg) —{" "}
+                        <span className="text-warn">
+                          estimasi, wajib dikonfirmasi
+                        </span>
+                      </span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        className="mt-2 w-full rounded-[11px] border border-line2 p-3 text-[15px] text-ink"
+                      />
+                    </label>
+                    <div className="mt-2 flex gap-1.5 text-[11.5px] text-soft">
+                      <Icon n="info-circle" />
+                      Berat final ditentukan saat penimbangan petugas di hari
+                      penjemputan.
+                    </div>
+                    <div className="mt-4 grid grid-cols-3 gap-2.5">
+                      <div className="rounded-xl bg-accent-soft p-3 text-center">
+                        <div className="text-[11px] font-semibold text-warn">
+                          Est. koin
+                        </div>
+                        <div className="text-[18px] font-extrabold text-warn">
+                          <Icon n="coin" className="text-[14px] text-accent" />{" "}
+                          {estKoin}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-leaf p-3 text-center">
+                        <div className="text-[11px] font-semibold text-primary">
+                          Est. nilai
+                        </div>
+                        <div className="text-[15px] font-extrabold text-primary">
+                          {estRupiah}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-leaf p-3 text-center">
+                        <div className="text-[11px] font-semibold text-primary">
+                          Est. CO₂
+                        </div>
+                        <div className="text-[15px] font-extrabold text-primary">
+                          {estCo2}
+                        </div>
+                      </div>
+                    </div>
+
+                    {method === "jemput" && (
+                      <div className="mt-2.5 rounded-xl border border-line2 bg-[#FFF7ED] p-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-deep">
+                            <Icon n="truck-delivery" className="text-warn" />{" "}
+                            Estimasi biaya penjemputan
+                          </span>
+                          {pickupCost && (
+                            <span className="text-[16px] font-extrabold text-warn">
+                              {fmtRp(pickupCost.total)}
+                            </span>
+                          )}
+                        </div>
+                        {geoStatus === "loading" && (
+                          <div className="mt-1.5 text-[11.5px] text-muted">
+                            Mendeteksi lokasimu untuk menghitung jarak…
+                          </div>
+                        )}
+                        {(geoStatus === "denied" ||
+                          geoStatus === "unsupported") && (
+                          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-muted">
+                            <span>
+                              {geoStatus === "denied"
+                                ? "Izin lokasi ditolak — aktifkan untuk estimasi biaya."
+                                : "Geolokasi tidak didukung browser ini."}
+                            </span>
+                            {geoStatus === "denied" && (
+                              <button
+                                type="button"
+                                onClick={() => detectLocation(true)}
+                                className="flex-none cursor-pointer border-none bg-none font-bold text-primary underline"
+                              >
+                                Coba lagi
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {geoStatus === "done" && !pickupCost && (
+                          <div className="mt-1.5 text-[11.5px] text-muted">
+                            Isi jenis &amp; berat sampah untuk melihat estimasi
+                            biaya.
+                          </div>
+                        )}
+                        {pickupCost && (
+                          <div className="mt-2.5 grid gap-1 border-t border-[#F3D9A8] pt-2.5 text-[11.5px] text-muted">
+                            <div className="flex justify-between">
+                              <span>
+                                Jarak ke {loc?.name} (±
+                                {pickupCost.distanceKm.toFixed(1)} km)
+                              </span>
+                              <span>{fmtRp(pickupCost.jarak)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>
+                                Penanganan {type} ({w} kg)
+                              </span>
+                              <span>{fmtRp(pickupCost.berat)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Biaya dasar</span>
+                              <span>{fmtRp(pickupCost.base)}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* wizard nav */}
+            <div className="mt-[22px] flex gap-2.5">
+              {step > 1 && (
+                <button
+                  onClick={back}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-[11px] border border-line2 bg-white px-[18px] py-3 text-[14px] font-bold text-ink"
+                >
+                  <Icon n="arrow-left" /> Kembali
+                </button>
+              )}
+              <button
+                onClick={next}
+                disabled={!nextOk}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-[11px] border-none px-[18px] py-3 text-[14.5px] font-bold ${nextOk ? "cursor-pointer bg-accent text-accent-ink" : "cursor-not-allowed bg-[#EAEDEB] text-[#A9B2AB]"}`}
+              >
+                {step === 4 ? "Daftarkan setoran" : "Lanjut"}{" "}
+                <Icon n="arrow-right" />
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Panel konteks: foto lapangan yang berganti mengikuti langkah aktif,
@@ -599,8 +952,7 @@ export default function SetorPage() {
                   }
                 />
                 <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-deep/75 px-3.5 py-2 text-[12px] font-bold text-[#ECF0EA] backdrop-blur-sm">
-                  <i className="ti ti-leaf text-mint" /> Langkah {step} ·{" "}
-                  {WZ_STEP_LABELS[step - 1]}
+                  Langkah {step} · {WZ_STEP_LABELS[step - 1]}
                 </span>
               </div>
             </div>
