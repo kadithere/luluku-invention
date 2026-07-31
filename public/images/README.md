@@ -50,6 +50,44 @@ Path: `public/images/produk/…` — rasio ~1:1 atau 4:3, ~600×600.
 | `produk/sabun-jelantah.jpg`   | Sabun Minyak Jelantah   |
 | `produk/kursi-palet.jpg`      | Kursi Palet Daur        |
 
+## Direktori — lokasi (app)
+
+Path: `public/images/lokasi/…` — rasio 16:9, 1200×675, < 300 KB. Dipakai sebagai
+banner kartu **dan** header modal detail di `/direktori`; sumbernya field `img`
+pada `LOCS` di `src/lib/data.ts`. Nama file = slug nama lokasi.
+
+| File                                 | Lokasi                              |
+| ------------------------------------ | ----------------------------------- |
+| `lokasi/bsi-bali-bersih.jpg`         | Bank Sampah Induk (BSI) Bali Bersih |
+| `lokasi/bank-sampah-sedhana-arsa.jpg`| Bank Sampah Sedhana Arsa            |
+| `lokasi/bank-sampah-prema-bali-lestari.jpg` | Bank Sampah Prema Bali Lestari |
+| `lokasi/bank-sampah-vijasukma.jpg`   | Bank Sampah Vijasukma               |
+| `lokasi/bank-sampah-abukasa.jpg`     | Bank Sampah Abukasa                 |
+| `lokasi/bank-sampah-tegeh-sari-lestari.jpg` | Bank Sampah Tegeh Sari Lestari |
+| `lokasi/tpst-kesiman-kertalangu.jpg` | TPST Kesiman Kertalangu             |
+| `lokasi/tps3r-ubung-kaja.jpg`        | TPS3R Ubung Kaja                    |
+| `lokasi/tps3r-sanur-kauh.jpg`        | TPS3R Sanur Kauh                    |
+| `lokasi/tps3r-pemogan.jpg`           | TPS3R Pemogan                       |
+| `lokasi/tpst-padangsambian-kaja.jpg` | TPST Padangsambian Kaja             |
+| `lokasi/tps3r-pemecutan-kaja.jpg`    | TPS3R Pemecutan Kaja                |
+| `lokasi/tps-pedungan.jpg`            | TPS Pedungan                        |
+| `lokasi/tps-sanur.jpg`               | TPS Sanur                           |
+| `lokasi/tps-ubung.jpg`               | TPS Ubung                           |
+| `lokasi/jasa-angkut-sampah-denpasar.jpg` | Jasa Angkut Sampah Denpasar     |
+| `lokasi/ud-prasistha.jpg`            | UD Prasistha                        |
+| `lokasi/reresik-bali.jpg`            | Reresik Bali                        |
+| `lokasi/jasa-buang-puing-bali.jpg`   | Jasa Buang Puing Bali               |
+
+> Foto-foto ini **fotografi asli berlisensi terbuka** (Wikimedia Commons &
+> Flickr — CC BY / CC BY-SA / PDM), **bukan** foto dari alamat persis tiap
+> mitra: foto Google Maps/pemberitaan fasilitas tersebut berhak cipta. Yang
+> dipilih menggambarkan jenis fasilitas yang sama (mayoritas dari Indonesia).
+> **Atribusi wajib ada di `lokasi/CREDITS.md` — jangan dihapus.** Kalau nanti
+> dapat foto resmi dari mitra, timpa file dengan nama sama; UI langsung ikut.
+>
+> Kartu memotong banner ke ±2,9:1 lewat `object-cover`, jadi taruh subjek di
+> tengah frame.
+
 ## Dashboard (app)
 
 | File                          | Dipakai di                 | Rasio / ukuran ideal   |

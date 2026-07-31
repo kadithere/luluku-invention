@@ -146,6 +146,10 @@ export default function PetaPage() {
                 <div className="text-[12px] text-muted">
                   {sel.catLabel} · {sel.area}
                 </div>
+                <div className="mt-0.5 flex items-start gap-1 text-[11.5px] text-soft">
+                  <Icon n="map-pin" className="mt-[1px] flex-none text-[12px] text-secondary" />
+                  <span className="line-clamp-2">{sel.alamat}</span>
+                </div>
               </div>
               <button onClick={() => setSel(null)} className="cursor-pointer border-none bg-none p-0 text-[20px] text-soft">
                 <Icon n="x" />

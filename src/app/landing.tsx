@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Reveal from "@/src/components/Reveal";
 import Photo from "@/src/components/Photo";
 import { PRODUCTS } from "@/src/lib/data";
@@ -290,11 +290,13 @@ const lessons = [
   },
 ];
 
+// `init` tetap dipakai sebagai fallback bila foto wargannya belum/gagal dimuat.
 const testimonials = [
   {
     name: "Kadek Ayu",
     area: "Kelurahan Ubung",
     init: "KA",
+    photo: "/images/warga1.jpg",
     quote:
       "Sekarang saya tahu persis kapan truk lewat. Sampah nggak numpuk lagi di depan rumah, dan anak-anak ikut belajar memilah.",
   },
@@ -302,6 +304,7 @@ const testimonials = [
     name: "Ratna Dewi",
     area: "Padangsambian",
     init: "RD",
+    photo: "/images/warga2.jpg",
     quote:
       "Kompos dari koin sudah saya pakai buat kebun. Rasanya senang, sampah dapur jadi ada gunanya dan malah balik jadi barang.",
   },
@@ -309,6 +312,7 @@ const testimonials = [
     name: "Sri Wahyuni",
     area: "Denpasar Timur",
     init: "SW",
+    photo: "/images/warga3.jpg",
     quote:
       "Gampang banget, tanpa daftar pun bisa lihat peta dan jadwal. Ibu-ibu di banjar saya sekarang pada pakai bareng.",
   },
@@ -332,13 +336,13 @@ const gallery = [
   {
     img: "/images/kegiatan-timbang.jpg",
     title: "Penimbangan setoran sampah",
-    meta: "Bank Sampah Melati",
+    meta: "Bank Sampah Tegeh Sari Lestari",
     alt: "Petugas menimbang setoran sampah warga",
   },
   {
     img: "/images/kegiatan-olah.jpg",
     title: "pengolahan sampah rutin",
-    meta: "TPS3R Sari Tani",
+    meta: "TPS3R Pemecutan Kaja",
     alt: "Sampah organik diolah menjadi kompos di TPS3R",
   },
 ];
@@ -429,10 +433,17 @@ const mobileLinks = [
   { href: "#faq", label: "FAQ", icon: "ti-help-circle" },
 ];
 
-const WASTE_RATE = 0.0507; // ton per second (≈1.6M ton/year for Bali)
+// The slice of the ScrollSmoother instance this page uses. `scrollTo` takes a
+// number or an element, whether to animate, and an optional ScrollTrigger-style
+// position string for the landing offset (clears the fixed navbar).
+type Smoother = {
+  kill(): void;
+  scrollTo(target: number | Element, smooth?: boolean, position?: string): void;
+};
 
 export default function LandingPage() {
-  const [tonnes, setTonnes] = useState(0);
+  const smootherRef = useRef<Smoother | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
   const [serviceOpen, setServiceOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(0);
@@ -469,15 +480,6 @@ export default function LandingPage() {
   }, [promoPaused]);
 
   useEffect(() => {
-    const yearStart = new Date(new Date().getFullYear(), 0, 1).getTime();
-    const iv = setInterval(
-      () => setTonnes(((Date.now() - yearStart) / 1000) * WASTE_RATE),
-      80,
-    );
-    return () => clearInterval(iv);
-  }, []);
-
-  useEffect(() => {
     const onDoc = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest?.("[data-menu]")) return;
       setServiceOpen(false);
@@ -487,12 +489,24 @@ export default function LandingPage() {
     return () => document.removeEventListener("click", onDoc);
   }, []);
 
-  // Navbar reacts to scroll: tighter, stronger shadow once the page moves.
+  // The navbar has two colour modes, and the switch must follow the SECTION it
+  // floats over — not an arbitrary scroll distance. Flipping at a few pixels put
+  // the light-glass/dark-ink treatment on top of the dark hero photo for the
+  // whole first screen. So: stay in "over hero" mode until the hero has very
+  // nearly scrolled past (its height minus the navbar), then go light.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      const hero = heroRef.current;
+      const limit = hero ? hero.offsetHeight - 88 : 12;
+      setScrolled(window.scrollY > limit);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   // GSAP ScrollSmoother: the content lerps toward the native scroll position,
@@ -506,7 +520,7 @@ export default function LandingPage() {
   // opacity only, no shift, so the wave seams between bands never separate.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let smoother: { kill(): void } | null = null;
+    let smoother: Smoother | null = null;
     let ctx: { revert(): void } | null = null;
     let cancelled = false;
     (async () => {
@@ -519,7 +533,8 @@ export default function LandingPage() {
         wrapper: "#smooth-wrapper",
         content: "#smooth-content",
         smooth: 1.2,
-      });
+      }) as unknown as Smoother;
+      smootherRef.current = smoother;
       ctx = gsap.context(() => {
         gsap.utils
           .toArray<HTMLElement>("#smooth-content > *")
@@ -541,8 +556,41 @@ export default function LandingPage() {
       cancelled = true;
       ctx?.revert();
       smoother?.kill();
+      smootherRef.current = null;
     };
   }, []);
+
+  // In-page anchors must NOT use the browser's native jump: ScrollSmoother
+  // translates #smooth-content, so the native scroll lands at the wrong offset
+  // and can drop the visitor on a band still faded out by its reveal trigger.
+  // Route every "#hash" link through the smoother (which animates real scroll,
+  // so the reveal triggers along the way still fire) and fall back to
+  // scrollIntoView when GSAP is absent (reduced motion / import failure).
+  const scrollToHash = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
+      const el = document.querySelector(hash);
+      if (!el) return;
+      e.preventDefault();
+      setMenuOpen(false);
+      setServiceOpen(false);
+      setProfileOpen(false);
+
+      // #beranda is the page root (it wraps the fixed chrome too) — treat it
+      // as "back to top" rather than measuring its offset.
+      const top = hash === "#beranda";
+      const smoother = smootherRef.current;
+      if (smoother) smoother.scrollTo(top ? 0 : el, true, "top 96px");
+      else if (top) window.scrollTo({ top: 0, behavior: "smooth" });
+      else el.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      history.replaceState(
+        null,
+        "",
+        top ? location.pathname + location.search : hash,
+      );
+    },
+    [],
+  );
 
   // Mobile drawer: lock body scroll and close on Escape while open.
   useEffect(() => {
@@ -559,142 +607,160 @@ export default function LandingPage() {
     };
   }, [menuOpen]);
 
-  const tonnesFmt = tonnes.toLocaleString("id-ID", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-
   // Nav floats over the dark hero at the top, then sits on light sections once
   // scrolled — so its text/underline flip colour to stay legible on both.
   const navText = scrolled
-    ? "text-ink"
-    : "text-white [text-shadow:0_1px_3px_rgba(17,23,25,.6)]";
-  const navHover = scrolled ? "hover:text-primary" : "hover:text-mint";
-  const navUnderline = scrolled ? "bg-primary" : "bg-mint";
+    ? "text-deep"
+    : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]";
+  // Over the hero the label is already white, so hover keeps it white and the
+  // feedback comes from the pill behind it — turned up, because a 9% white wash
+  // reads as nothing on a photo. Only the light sections shift hue to primary.
+  const navHover = scrolled ? "hover:text-primary" : "hover:text-white";
+  const navHoverPill = scrolled
+    ? "group-hover:opacity-[.09]"
+    : "group-hover:opacity-[.22]";
+
+  // Shared styling for the minimalist top-nav links (soft pill on hover).
+  const navLink = `group relative rounded-full px-3.5 py-[9px] text-[15px] font-extrabold transition-colors duration-300 ${navText} ${navHover}`;
+  const navGlow = `pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 ${navHoverPill}`;
 
   return (
     <div id="beranda">
-      {/* ============ NAVBAR ============ */}
-      <nav className="fixed inset-x-0 top-0 z-50 px-3 md:px-5">
+      {/* ============ NAVBAR — centered logo · split navigation · frameless ============ */}
+      <nav
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
+          scrolled
+            ? "bg-page/70 backdrop-blur-xl backdrop-saturate-150"
+            : "bg-transparent"
+        }`}
+      >
+        {/* Scrim gelap di atas foto hero — hilang begitu nav pindah ke section
+            terang, supaya teks putih tetap kontras tanpa memberi nav "kotak". */}
         <div
-          className={`mx-auto flex max-w-[1240px] items-center gap-4 rounded-full border px-4 backdrop-blur-[28px] backdrop-saturate-[1.8] transition-all duration-500 md:gap-[26px] md:px-6 ${
-            scrolled
-              ? "mt-2 h-[58px] border-white/60 bg-white/65 shadow-[0_12px_40px_rgba(39,51,56,.18),inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(39,51,56,.06)]"
-              : "mt-3.5 h-[64px] border-white/30 bg-deep/25 shadow-[0_14px_44px_rgba(17,23,25,.4),inset_0_1px_0_rgba(255,255,255,.45),inset_0_-1px_0_rgba(0,0,0,.12)]"
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[190px] bg-gradient-to-b from-deep/60 from-0% via-deep/15 via-45% to-transparent to-100% transition-opacity duration-500 lg:h-[215px] ${
+            scrolled ? "opacity-0" : "opacity-100"
           }`}
-        >
-          {/* Logo */}
-          <a
-            href="#beranda"
-            className="group flex flex-none items-center gap-[9px] focus-visible:outline-none"
-          >
-            <Image
-              src="/images/logo/logoluluku.svg"
-              alt="Logo LULUKU"
-              width={37}
-              height={37}
-              priority
-              className="h-[37px] w-[37px] flex-none rounded-[12px] object-cover shadow-[0_6px_18px_rgba(43,87,72,.32)] transition-transform duration-500 group-hover:scale-105"
-            />
-            <span
-              className={`text-[20px] font-extrabold tracking-[-.03em] transition-colors ${navText} ${navHover}`}
-            >
-              LULUKU
-            </span>
-          </a>
+        />
 
-          {/* Desktop nav */}
-          <div className="hidden items-center gap-1 lg:flex">
+        <div className="relative mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-4 px-5 md:px-8 lg:h-[88px]">
+          {/* LEFT — logo image + primary navigation */}
+          <div className="flex items-center gap-2 justify-self-start lg:gap-3">
             <a
               href="#beranda"
-              className={`group relative rounded-full px-3.5 py-[9px] text-[15px] font-bold transition-colors duration-300 ${navText} ${navHover}`}
+              onClick={(e) => scrollToHash(e, "#beranda")}
+              aria-label="LULUKU beranda"
+              className="group flex flex-none items-center gap-[9px] focus-visible:outline-none"
             >
-              <span className="pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 group-hover:opacity-[.09]" />
-              Beranda
-            </a>
-
-            <a
-              href="#edukasi"
-              className={`group relative rounded-full px-3.5 py-[9px] text-[15px] font-bold transition-colors duration-300 ${navText} ${navHover}`}
-            >
-              <span className="pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 group-hover:opacity-[.09]" />
-              Edukasi
-            </a>
-
-            <div data-menu className="relative">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setServiceOpen((o) => !o);
-                  setProfileOpen(false);
-                }}
-                className={`group relative flex cursor-pointer items-center gap-[5px] rounded-full border-none bg-transparent px-3.5 py-[9px] text-[15px] font-bold transition-colors duration-300 ${navHover} ${
-                  serviceOpen
-                    ? scrolled
-                      ? "text-primary"
-                      : "text-mint"
-                    : navText
-                }`}
+              <Image
+                src="/images/logo/logoluluku.svg"
+                alt="Logo LULUKU"
+                width={38}
+                height={38}
+                priority
+                className="h-[38px] w-[38px] flex-none rounded-[12px] object-cover shadow-[0_6px_18px_rgba(43,87,72,.32)] transition-transform duration-500 group-hover:scale-105"
+              />
+              {/* wordmark beside the logo */}
+              <span
+                className={`text-[20px] font-extrabold tracking-[-.03em] transition-colors ${navText} ${navHover}`}
               >
-                <span
-                  className={`pointer-events-none absolute inset-0 -z-10 rounded-full bg-current transition-all duration-300 ease-out ${
-                    serviceOpen
-                      ? "scale-100 opacity-[.09]"
-                      : "scale-[.85] opacity-0 group-hover:scale-100 group-hover:opacity-[.09]"
-                  }`}
-                />
-                Service{" "}
-                <Icon
-                  n="chevron-down"
-                  className={`text-[15px] transition-transform duration-300 ${serviceOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              {serviceOpen && (
-                <div className="absolute left-0 top-[calc(100%+14px)] w-[min(660px,86vw)] animate-fade rounded-[24px] border border-white/60 bg-white/85 p-4 shadow-[0_28px_70px_rgba(39,51,56,.2)] backdrop-blur-2xl backdrop-saturate-150">
-                  <div className="mb-2 flex items-center gap-2 px-2 pb-2 pt-0.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-                    <span className="text-[11px] font-bold uppercase tracking-[.1em] text-muted">
-                      Layanan LULUKU
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-1">
-                    {services.map((s) => (
-                      <Link
-                        key={s.name}
-                        href={s.href}
-                        onClick={() => setServiceOpen(false)}
-                        className="group/item flex items-start gap-3 rounded-[15px] p-[11px] text-ink transition-colors hover:bg-leaf"
-                      >
-                        <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[12px] bg-leaf text-[19px] text-primary transition-transform duration-300 group-hover/item:scale-110">
-                          <Icon n={s.icon} />
-                        </span>
-                        <span className="block">
-                          <span className="block text-[14px] font-bold text-deep">
-                            {s.name}
-                          </span>
-                          <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-muted">
-                            {s.desc}
-                          </span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+                LULUKU
+              </span>
+            </a>
 
-            <Link
-              href="/marketplace"
-              className={`group relative rounded-full px-3.5 py-[9px] text-[15px] font-bold transition-colors duration-300 ${navText} ${navHover}`}
-            >
-              <span className="pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 group-hover:opacity-[.09]" />
-              Toko
-            </Link>
+            {/* primary nav — desktop */}
+            <div className="hidden items-center gap-0.5 lg:flex">
+              <a
+                href="#beranda"
+                onClick={(e) => scrollToHash(e, "#beranda")}
+                className={navLink}
+              >
+                <span className={navGlow} />
+                Beranda
+              </a>
+
+              <a
+                href="#edukasi"
+                onClick={(e) => scrollToHash(e, "#edukasi")}
+                className={navLink}
+              >
+                <span className={navGlow} />
+                Edukasi
+              </a>
+
+              <div data-menu className="relative">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setServiceOpen((o) => !o);
+                    setProfileOpen(false);
+                  }}
+                  className={`group relative flex cursor-pointer items-center gap-[5px] rounded-full border-none bg-transparent px-3.5 py-[9px] text-[15px] font-semibold transition-colors duration-300 ${navHover} ${
+                    serviceOpen
+                      ? scrolled
+                        ? "text-primary"
+                        : "text-white"
+                      : navText
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none absolute inset-0 -z-10 rounded-full bg-current transition-all duration-300 ease-out ${
+                      serviceOpen
+                        ? `scale-100 ${scrolled ? "opacity-[.09]" : "opacity-[.22]"}`
+                        : `scale-[.85] opacity-0 group-hover:scale-100 ${navHoverPill}`
+                    }`}
+                  />
+                  Layanan{" "}
+                  <Icon
+                    n="chevron-down"
+                    className={`text-[15px] transition-transform duration-300 ${serviceOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {serviceOpen && (
+                  <div className="absolute left-0 top-[calc(100%+12px)] w-[min(660px,86vw)] animate-fade rounded-[24px] border border-white/60 bg-white/90 p-4 shadow-[0_28px_70px_rgba(39,51,56,.2)] backdrop-blur-2xl backdrop-saturate-150">
+                    <div className="mb-2 flex items-center gap-2 px-2 pb-2 pt-0.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
+                      <span className="text-[11px] font-bold uppercase tracking-[.1em] text-muted">
+                        Layanan LULUKU
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-1">
+                      {services.map((s) => (
+                        <Link
+                          key={s.name}
+                          href={s.href}
+                          onClick={() => setServiceOpen(false)}
+                          className="group/item flex items-start gap-3 rounded-[15px] p-[11px] text-ink transition-colors hover:bg-leaf"
+                        >
+                          <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[12px] bg-leaf text-[19px] text-primary transition-transform duration-300 group-hover/item:scale-110">
+                            <Icon n={s.icon} />
+                          </span>
+                          <span className="block">
+                            <span className="block text-[14px] font-bold text-deep">
+                              {s.name}
+                            </span>
+                            <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-muted">
+                              {s.desc}
+                            </span>
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Link href="/marketplace" className={navLink}>
+                <span className={navGlow} />
+                Toko
+              </Link>
+            </div>
           </div>
 
-          {/* Right side */}
-          <div className="ml-auto flex items-center gap-3.5">
-            <span className="hidden items-center gap-1.5 rounded-full border border-line2/70 bg-white/50 px-3 py-[7px] text-[13px] font-bold text-[#E4B028] shadow-[inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-md sm:flex">
+          {/* RIGHT — secondary actions & CTA */}
+          <div className="flex items-center gap-2.5 lg:gap-3">
+            {/* Luku Coin — fully-rounded pill */}
+            <span className="hidden items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-[8px] text-[13px] font-bold text-[#7A5400] shadow-[0_4px_14px_rgba(9,26,18,.18)] ring-1 ring-black/5 backdrop-blur-md sm:flex">
               <Icon n="coin" className="text-[16px] text-secondary" /> 1.240
             </span>
 
@@ -705,7 +771,7 @@ export default function LandingPage() {
                   setProfileOpen((o) => !o);
                   setServiceOpen(false);
                 }}
-                className="flex cursor-pointer items-center gap-[9px] rounded-full border border-line/70 bg-white/60 p-[5px_10px_5px_5px] backdrop-blur-md transition-colors hover:border-secondary/70 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="flex cursor-pointer items-center gap-[9px] rounded-full border border-black/5 bg-white/90 p-[5px_10px_5px_5px] shadow-[0_4px_14px_rgba(9,26,18,.18)] backdrop-blur-md transition-colors hover:border-secondary/70 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <span className="relative grid h-8 w-8 place-items-center rounded-full ring-2 ring-white/70">
                   <span className="absolute inset-0 overflow-hidden rounded-full">
@@ -722,7 +788,7 @@ export default function LandingPage() {
                   </span>
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4CAF6D]" />
                 </span>
-                <span className="hidden text-[13.5px] font-bold text-ink sm:block">
+                <span className="hidden text-[13.5px] font-bold text-ink lg:block">
                   Daniel Abou
                 </span>
                 <Icon n="chevron-down" className="text-[14px] text-muted" />
@@ -754,7 +820,7 @@ export default function LandingPage() {
 
                   <a
                     href="#beranda"
-                    onClick={() => setProfileOpen(false)}
+                    onClick={(e) => scrollToHash(e, "#beranda")}
                     className="mt-1 flex items-center gap-2.5 border-t border-divide px-3 py-[9px] text-[13.5px] font-semibold text-danger transition-colors hover:bg-[#FBE9E7]"
                   >
                     <Icon n="logout" className="text-[17px]" /> Keluar
@@ -762,6 +828,8 @@ export default function LandingPage() {
                 </div>
               )}
             </div>
+
+            {/* Dashboard — primary CTA pill (fully rounded, contrast) */}
 
             <button
               onClick={() => setMenuOpen(true)}
@@ -796,7 +864,7 @@ export default function LandingPage() {
           <div className="flex flex-none items-center justify-between border-b border-line px-5 py-4">
             <a
               href="#beranda"
-              onClick={() => setMenuOpen(false)}
+              onClick={(e) => scrollToHash(e, "#beranda")}
               className="flex items-center gap-[9px]"
             >
               <Image
@@ -834,7 +902,7 @@ export default function LandingPage() {
                 <a
                   key={l.href}
                   href={l.href}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(e) => scrollToHash(e, l.href)}
                   className="flex items-center gap-3 rounded-[12px] px-3 py-[11px] text-[15px] font-bold text-ink transition hover:bg-leaf hover:text-primary"
                 >
                   <span className="grid h-8 w-8 flex-none place-items-center rounded-[9px] bg-leaf text-[18px] text-primary">
@@ -903,132 +971,68 @@ export default function LandingPage() {
       <div id="smooth-wrapper">
         <div id="smooth-content">
           {/* ============ HERO ============ */}
-          <section className="relative overflow-hidden bg-deep text-[#ECF0EA]">
-            {/* background photo — falls back to the solid deep bg */}
-            <Photo
-              src="/img/hero.jpg"
-              alt=""
-              priority
-              sizes="100vw"
-              imgClassName="opacity-[.6]"
-              fallback={null}
+          <section
+            ref={heroRef}
+            className="relative overflow-hidden bg-deep text-[#ECF0EA]"
+          >
+            {/* foto latar hero — jatuh balik ke bg-deep bila file hilang */}
+            <div aria-hidden className="absolute inset-0">
+              <Photo
+                src="/images/hero.jpg"
+                alt=""
+                sizes="100vw"
+                priority
+                fallback={null}
+              />
+              {/* lapis gelap supaya headline & CTA tetap terbaca di atas foto */}
+              <div className="absolute inset-0 bg-deep/30" />
+              <div className="absolute inset-0 bg-gradient-to-r from-deep/70 via-deep/20 to-transparent" />
+            </div>
+
+            {/* one soft glow keeps the dark hero airy and minimal */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-[-160px] h-[560px] w-[900px] max-w-[130vw] -translate-x-1/2 rounded-full bg-primary/25 blur-[150px]"
             />
             <div
               aria-hidden
-              className="absolute inset-0 bg-[rgba(26,33,36,.62)]"
-            />
-            {/* soft decorative orbs */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 animate-blob bg-secondary/25 blur-[70px]"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-16 top-24 h-80 w-80 animate-blob bg-accent/20 blur-[80px]"
-              style={{ animationDelay: "-4s" }}
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundImage:
-                  "radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px)",
-                backgroundSize: "22px 22px",
-              }}
+              className="pointer-events-none absolute -right-24 top-56 h-72 w-72 animate-blob bg-accent/12 blur-[120px]"
             />
 
-            <div className="relative mx-auto grid max-w-[1320px] grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-center gap-[52px] px-6 pb-[104px] pt-[104px]">
-              <div>
-                <h1 className="mt-[22px] text-[clamp(35px,5vw,55px)] font-extrabold leading-[1.07] tracking-[-.03em] text-white">
-                  Bumi Tidak Pernah Membuang,
+            {/* Left-aligned single-column: headline → sub-headline → CTA → visual media */}
+            <div className="relative mx-auto flex max-w-[1320px] flex-col items-start px-6 pb-24 pt-[152px] text-left md:pt-[184px]">
+              <h1 className="text-[clamp(26px,3.8vw,42px)] font-extrabold leading-[1.14] tracking-[-.02em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,.3)]">
+                Bumi Tidak Pernah
+                <br />
+                Membuang,
+                <br />
+                <span className="text-accent">
+                  Kita Yang Terlalu Banyak
                   <br />
-                  <span className="relative inline-block text-accent">
-                    Kita Yang Terlalu Banyak Meninggalkan.
-                  </span>
-                </h1>
-                <p className="mt-[26px] max-w-[520px] text-[18px] leading-[1.65] text-[#C2CCBD]">
-                  Bersama LULUKU, mari tinggalkan jejak yang lebih baik, bukan
-                  lebih banyak sampah. Jadwalkan pickup, kumpulkan reward, dan
-                  jadikan setiap aksi itu berarti.
-                </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  {/* Tombol utama */}
-                  <Link
-                    href="/dashboard"
-                    className="group inline-flex items-center gap-[9px] rounded-2xl bg-accent px-[26px] py-[15px] text-[16px] font-bold text-accent-ink shadow-[0_10px_28px_rgba(156,176,128,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(156,176,128,.5)] active:scale-[.97]"
-                  >
-                    Buka aplikasi{" "}
-                    <Icon
-                      n="arrow-right"
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  </Link>
+                  Meninggalkan
+                </span>
+              </h1>
 
-                  {/* Tombol sekunder */}
-                  <a
-                    href="#cara-kerja"
-                    className="group inline-flex items-center gap-[9px] rounded-2xl border border-white/20 bg-white/[.08] px-6 py-[15px] text-[16px] font-bold text-[#F4F1E9] transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[.16] active:scale-[.97]"
-                  >
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15 text-[#F4F1E9] transition-transform group-hover:scale-110">
-                      <Icon n="player-play" className="text-[13px]" />
-                    </span>{" "}
-                    <span className="text-[#F4F1E9] [text-shadow:0_1px_2px_rgba(0,0,0,.2)]">
-                      Lihat cara kerja
-                    </span>
-                  </a>
-                </div>
-              </div>
+              <p className="mt-5 max-w-[500px] text-[clamp(13px,1.4vw,15px)] leading-[1.7] text-[#C6D0C4]">
+                Bersama LULUKU, mari tinggalkan jejak yang lebih baik, bukan
+                lebih banyak sampah. Jadwalkan pickup, kumpulkan reward, dan
+                jadikan setiap aksi itu berarti.
+              </p>
 
-              <div className="animate-float rounded-[24px] border border-white/[.12] bg-white/[.05] p-7 shadow-[0_30px_70px_rgba(0,0,0,.3)] backdrop-blur-[6px]">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.04em] text-[#99A496]">
-                    <Icon n="map-pin" /> Sampah Bali · realtime
+              <div className="mt-9 flex flex-wrap items-center justify-start gap-3">
+                {/* Tombol utama */}
+                <Link
+                  href="/dashboard"
+                  className="group inline-flex items-center gap-[9px] rounded-full bg-[#E4B028] px-[26px] py-[15px] text-[16px] font-bold text-white shadow-[0_10px_28px_rgba(228,176,40,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(228,176,40,.5)] active:scale-[.97]"
+                >
+                  <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+                    Mulai Sekarang
                   </span>
-                  <span className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[.08em] text-[#FF8A80]">
-                    <span className="h-2 w-2 animate-pulse-soft rounded-full bg-[#FF5A4D]" />
-                    LIVE
-                  </span>
-                </div>
-                <div className="mt-5 flex flex-wrap items-baseline gap-2.5">
-                  <span className="text-[clamp(38px,6vw,58px)] font-extrabold leading-none tracking-[-.03em] text-white tabular-nums">
-                    {tonnesFmt}
-                  </span>
-                  <span className="text-[20px] font-bold text-accent">ton</span>
-                </div>
-                <div className="mt-2 text-[14px] text-[#C2CCBD]">
-                  Sampah yang dihasilkan Bali sepanjang tahun 2026 — dan terus
-                  bertambah tiap detik.
-                </div>
-                <div className="my-[22px] h-px bg-white/10" />
-                <div className="grid grid-cols-3 gap-3.5">
-                  <div>
-                    <div className="text-[22px] font-extrabold leading-[1.1] text-mint">
-                      50
-                    </div>
-                    <div className="mt-[3px] text-[11.5px] leading-[1.35] text-[#99A496]">
-                      kg / detik
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[22px] font-extrabold leading-[1.1] text-mint">
-                      1,6 jt
-                    </div>
-                    <div className="mt-[3px] text-[11.5px] leading-[1.35] text-[#99A496]">
-                      ton / tahun
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[22px] font-extrabold leading-[1.1] text-[#FF8A80]">
-                      48%
-                    </div>
-                    <div className="mt-[3px] text-[11.5px] leading-[1.35] text-[#99A496]">
-                      belum dikelola
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-[18px] text-[11px] text-[#79857A]">
-                  Sumber: DLHK Provinsi Bali · SIPSN
-                </div>
+                  <Icon
+                    n="arrow-right"
+                    className="text-white transition-transform group-hover:translate-x-1"
+                  />
+                </Link>
               </div>
             </div>
 
@@ -1345,8 +1349,13 @@ export default function LandingPage() {
                           “{t.quote}”
                         </blockquote>
                         <figcaption className="mt-auto flex items-center gap-3 border-t border-divide pt-5">
-                          <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-primary text-[14px] font-extrabold text-white">
-                            {t.init}
+                          <span className="relative grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-full bg-primary text-[14px] font-extrabold text-white">
+                            <Photo
+                              src={t.photo}
+                              alt={`Foto ${t.name}`}
+                              sizes="44px"
+                              fallback={t.init}
+                            />
                           </span>
                           <div className="min-w-0">
                             <div className="text-[14.5px] font-bold text-deep">
@@ -1634,6 +1643,19 @@ export default function LandingPage() {
           {/* ============ CTA ============ */}
           <section className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[82px] pt-2">
             <Reveal className="relative overflow-hidden rounded-[28px] bg-deep p-[clamp(34px,5vw,64px)] text-center">
+              {/* foto latar — dipangkas oleh rounded/overflow panel ini */}
+              <div aria-hidden className="absolute inset-0">
+                <Photo
+                  src="/images/cta.jpg"
+                  alt=""
+                  sizes="(max-width:1320px) 100vw, 1320px"
+                  fallback={null}
+                />
+                {/* headline & paragraf di sini putih semua, jadi foto perlu
+                    diredam supaya teksnya tetap terbaca */}
+                <div className="absolute inset-0 bg-deep/60" />
+              </div>
+
               <div
                 aria-hidden
                 className="pointer-events-none absolute -left-10 -top-10 h-56 w-56 animate-blob bg-secondary/25 blur-[60px]"
@@ -1779,6 +1801,7 @@ export default function LandingPage() {
                       <a
                         key={it}
                         href="#beranda"
+                        onClick={(e) => scrollToHash(e, "#beranda")}
                         className="text-[14px] text-[#99A496] hover:text-mint"
                       >
                         {it}
@@ -1819,6 +1842,7 @@ export default function LandingPage() {
                     <a
                       key={s.label}
                       href="#beranda"
+                      onClick={(e) => scrollToHash(e, "#beranda")}
                       aria-label={s.label}
                       title={s.label}
                       className="grid h-9 w-9 place-items-center rounded-[10px] bg-white/[.06] text-[18px] text-[#C2CCBD] transition hover:-translate-y-0.5 hover:bg-secondary hover:text-[#1C2529]"

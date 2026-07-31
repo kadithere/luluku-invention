@@ -5,14 +5,19 @@ import Photo from "@/src/components/Photo";
 import { LOCS, enrich, type Category, type EnrichedLoc } from "@/src/lib/data";
 import Icon from "@/src/components/Icon";
 
-// Placeholder banner selama foto lokasi di /public/images/lokasi belum tersedia.
+// Jaring pengaman: banner ber-brand kalau foto di /public/images/lokasi gagal
+// dimuat (atau slot baru ditambah sebelum filenya ada). Lihat lokasi/CREDITS.md.
 function BannerFallback({ color, label }: { color: string; label: string }) {
   return (
     <div
       className="absolute inset-0 grid place-items-center"
-      style={{ background: `linear-gradient(135deg, ${color}D9, ${color}8C), #fff` }}
+      style={{
+        background: `linear-gradient(135deg, ${color}D9, ${color}8C), #fff`,
+      }}
     >
-      <span className="text-[14px] font-extrabold uppercase tracking-[.16em] text-white/70">{label}</span>
+      <span className="text-[14px] font-extrabold uppercase tracking-[.16em] text-white/70">
+        {label}
+      </span>
     </div>
   );
 }
@@ -38,7 +43,9 @@ export default function DirektoriPage() {
   // Detail modal: lock body scroll and close on Escape.
   useEffect(() => {
     if (!active) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setActive(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActive(null);
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -50,8 +57,9 @@ export default function DirektoriPage() {
 
   return (
     <div className="animate-fade">
-      <div className="text-[clamp(22px,3vw,30px)] font-extrabold tracking-[-.02em] text-deep">Direktori Jasa Angkut &amp; Bank Sampah</div>
-      <div className="mt-1 text-[14px] text-muted">Ketuk kartu untuk lihat detail, lalu hubungi via WhatsApp — berfungsi sebagai request penjemputan.</div>
+      <div className="text-[clamp(22px,3vw,30px)] font-extrabold tracking-[-.02em] text-deep">
+        Direktori Jasa Angkut &amp; Bank Sampah
+      </div>
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2.5 pt-[22px]">
         {dirCats.map((c) => {
@@ -83,23 +91,49 @@ export default function DirektoriPage() {
                 alt={`Foto ${d.name}`}
                 sizes="(max-width:640px) 100vw, 400px"
                 imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                fallback={<BannerFallback color={d.catColor} label={d.catLabel} />}
+                fallback={
+                  <BannerFallback color={d.catColor} label={d.catLabel} />
+                }
               />
-              <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white shadow-sm" style={{ background: d.catColor }}>
+              <span
+                className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white shadow-sm"
+                style={{ background: d.catColor }}
+              >
                 {d.catLabel}
               </span>
-              <span className="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white/95 px-2 py-1 text-[10.5px] font-bold shadow-sm" style={{ color: d.statusColor }}>
-                <span className="h-[6px] w-[6px] rounded-full" style={{ background: d.statusColor }} />
-                {d.status === "ok" ? "Aktif" : d.status === "warn" ? "Hampir penuh" : "Perlu perhatian"}
+              <span
+                className="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white/95 px-2 py-1 text-[10.5px] font-bold shadow-sm"
+                style={{ color: d.statusColor }}
+              >
+                <span
+                  className="h-[6px] w-[6px] rounded-full"
+                  style={{ background: d.statusColor }}
+                />
+                {d.status === "ok"
+                  ? "Aktif"
+                  : d.status === "warn"
+                    ? "Hampir penuh"
+                    : "Perlu perhatian"}
               </span>
             </div>
 
             <div className="flex flex-1 flex-col p-4">
-              <div className="truncate text-[15.5px] font-extrabold text-deep">{d.name}</div>
-              <div className="mt-0.5 text-[12px] text-muted">{d.area}</div>
+              <div className="truncate text-[15.5px] font-extrabold text-deep">
+                {d.name}
+              </div>
+              <div className="mt-0.5 flex items-start gap-1 text-[12px] text-muted">
+                <Icon
+                  n="map-pin"
+                  className="mt-[1px] flex-none text-[13px] text-secondary"
+                />
+                <span className="line-clamp-2">{d.alamat}</span>
+              </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {d.types.slice(0, 4).map((t) => (
-                  <span key={t} className="rounded-full bg-leaf px-2 py-[3px] text-[11px] font-semibold text-primary">
+                  <span
+                    key={t}
+                    className="rounded-full bg-leaf px-2 py-[3px] text-[11px] font-semibold text-primary"
+                  >
                     {t}
                   </span>
                 ))}
@@ -144,28 +178,63 @@ export default function DirektoriPage() {
                 src={active.img}
                 alt={`Foto ${active.name}`}
                 sizes="(max-width:640px) 100vw, 560px"
-                fallback={<BannerFallback color={active.catColor} label={active.catLabel} />}
+                fallback={
+                  <BannerFallback
+                    color={active.catColor}
+                    label={active.catLabel}
+                  />
+                }
               />
               <div className="absolute inset-x-0 bottom-0 h-3/4 bg-[linear-gradient(180deg,transparent,rgba(28,37,41,.78))]" />
               <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                <span className="rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white" style={{ background: active.catColor }}>
+                <span
+                  className="rounded-full px-2.5 py-1 text-[10.5px] font-extrabold text-white"
+                  style={{ background: active.catColor }}
+                >
                   {active.catLabel}
                 </span>
-                <h3 className="mt-2 text-[21px] font-extrabold leading-[1.15] tracking-[-.02em] text-white">{active.name}</h3>
-                <div className="mt-0.5 text-[12.5px] font-semibold text-white/80">{active.area}</div>
+                <h3 className="mt-2 text-[21px] font-extrabold leading-[1.15] tracking-[-.02em] text-white">
+                  {active.name}
+                </h3>
+                <div className="mt-0.5 text-[12.5px] font-semibold text-white/80">
+                  {active.area}
+                </div>
               </div>
             </div>
 
             <div className="p-6 sm:p-7">
-              <div className="flex items-center gap-2 rounded-[12px] border px-3.5 py-2.5 text-[13px] font-bold" style={{ borderColor: `${active.statusColor}33`, background: `${active.statusColor}0F`, color: active.statusColor }}>
-                <span className="h-2 w-2 rounded-full" style={{ background: active.statusColor }} />
+              <div
+                className="flex items-center gap-2 rounded-[12px] border px-3.5 py-2.5 text-[13px] font-bold"
+                style={{
+                  borderColor: `${active.statusColor}33`,
+                  background: `${active.statusColor}0F`,
+                  color: active.statusColor,
+                }}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: active.statusColor }}
+                />
                 {active.statusLabel}
               </div>
 
-              <div className="mt-4 text-[12px] font-bold uppercase tracking-[.04em] text-soft">Jenis diterima</div>
+              <div className="mt-3 flex items-start gap-2 rounded-[12px] border border-line bg-leaf/40 px-3.5 py-2.5 text-[13px] text-deep">
+                <Icon
+                  n="map-pin"
+                  className="mt-[1px] flex-none text-[16px] text-secondary"
+                />
+                <span className="font-semibold">{active.alamat}</span>
+              </div>
+
+              <div className="mt-4 text-[12px] font-bold uppercase tracking-[.04em] text-soft">
+                Jenis diterima
+              </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {active.types.map((t) => (
-                  <span key={t} className="rounded-full bg-leaf px-2.5 py-1 text-[12px] font-semibold text-primary">
+                  <span
+                    key={t}
+                    className="rounded-full bg-leaf px-2.5 py-1 text-[12px] font-semibold text-primary"
+                  >
                     {t}
                   </span>
                 ))}
@@ -173,12 +242,20 @@ export default function DirektoriPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 <div className="rounded-[14px] border border-line bg-leaf/60 p-3.5">
-                  <div className="text-[11.5px] font-bold uppercase tracking-[.04em] text-muted">Jam buka</div>
-                  <div className="mt-1 text-[13.5px] font-bold text-deep">{active.hours}</div>
+                  <div className="text-[11.5px] font-bold uppercase tracking-[.04em] text-muted">
+                    Jam buka
+                  </div>
+                  <div className="mt-1 text-[13.5px] font-bold text-deep">
+                    {active.hours}
+                  </div>
                 </div>
                 <div className="rounded-[14px] border border-line bg-leaf/60 p-3.5">
-                  <div className="text-[11.5px] font-bold uppercase tracking-[.04em] text-muted">Tarif</div>
-                  <div className="mt-1 text-[13.5px] font-bold text-deep">{active.tarif}</div>
+                  <div className="text-[11.5px] font-bold uppercase tracking-[.04em] text-muted">
+                    Tarif
+                  </div>
+                  <div className="mt-1 text-[13.5px] font-bold text-deep">
+                    {active.tarif}
+                  </div>
                 </div>
               </div>
 
@@ -187,22 +264,14 @@ export default function DirektoriPage() {
                   href={active.waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(43,87,72,.28)] transition hover:-translate-y-0.5 hover:bg-deep"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-[14px] text-[15px] font-bold text-white opacity-100 shadow-[0_10px_24px_rgba(43,87,72,.28)] transition hover:-translate-y-0.5 hover:bg-deep"
                 >
-                  <Icon n="brand-whatsapp" className="text-[18px]" /> Chat WhatsApp
-                </a>
-                <a
-                  href={active.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-line2 bg-white px-5 py-[14px] text-[15px] font-bold text-primary transition hover:bg-leaf"
-                >
-                  <Icon n="map-2" /> Peta
+                  <Icon n="brand-whatsapp" className="text-[18px] text-white" />
+                  <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
+                    Chat WhatsApp
+                  </span>
                 </a>
               </div>
-              <p className="mt-3 text-[12px] text-muted">
-                Chat WhatsApp berfungsi sebagai request penjemputan langsung ke mitra.
-              </p>
             </div>
           </div>
         </div>

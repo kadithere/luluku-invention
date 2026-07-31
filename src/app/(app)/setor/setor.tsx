@@ -34,25 +34,25 @@ const STEP_ART: Record<
   { img: string; alt: string; title: string; desc: string }
 > = {
   1: {
-    img: "/images/setor-metode.jpg",
+    img: "/images/setor/setor-metode.jpg",
     alt: "Truk DLHK menjemput sampah warga di depan rumah",
     title: "Pilih cara yang paling pas",
     desc: "Truk DLHK menjemput sesuai slot jadwal wilayahmu, atau antar sendiri ke titik layanan kapan pun sempat.",
   },
   2: {
-    img: "/images/setor-titik.jpg",
+    img: "/images/setor/setor-titik.jpg",
     alt: "Bank sampah menerima setoran warga",
     title: "Titik layanan di sekitarmu",
     desc: "Bank sampah, TPS3R, dan jasa angkut terdekat — pilih yang paling mudah dijangkau dari rumah.",
   },
   3: {
-    img: "/images/setor-jadwal.jpg",
+    img: "/images/setor/setor-jadwal.jpg",
     alt: "Truk pengangkut sampah melintas sesuai jadwal",
     title: "Truk datang sesuai slot",
     desc: "Pilih slot yang tersedia; kami ingatkan H-1 supaya sampah tidak menunggu lama di depan rumah.",
   },
   4: {
-    img: "/images/setor-data.jpg",
+    img: "/images/setor/setor-data.jpg",
     alt: "Petugas menimbang setoran sampah warga",
     title: "Transparan sejak ditimbang",
     desc: "Foto membantu AI mengenali jenis & estimasi berat — berat final tetap dari timbangan petugas.",
@@ -599,7 +599,14 @@ export default function SetorPage() {
                             {l.catLabel} · {l.area}
                           </span>
                         </span>
-                        <Icon n={on ? "ti-circle-check-filled text-primary" : "ti-circle text-line2"} className={`ml-auto text-[20px]`} />
+                        <Icon
+                          n={
+                            on
+                              ? "ti-circle-check-filled text-primary"
+                              : "ti-circle text-line2"
+                          }
+                          className={`ml-auto text-[20px]`}
+                        />
                       </button>
                     );
                   })}
@@ -645,7 +652,16 @@ export default function SetorPage() {
                             {s.time}
                           </span>
                         </span>
-                        <Icon n={on ? "ti-circle-check-filled text-primary" : s.past ? "ti-ban text-line2" : "ti-circle text-line2"} className={`ml-auto text-[20px]`} />
+                        <Icon
+                          n={
+                            on
+                              ? "ti-circle-check-filled text-primary"
+                              : s.past
+                                ? "ti-ban text-line2"
+                                : "ti-circle text-line2"
+                          }
+                          className={`ml-auto text-[20px]`}
+                        />
                       </button>
                     );
                   })}
@@ -714,7 +730,10 @@ export default function SetorPage() {
                           className="absolute inset-0 h-full w-full object-cover"
                         />
                       ) : (
-                        <Icon n="trash" className="absolute inset-0 m-auto grid h-10 w-10 place-items-center text-[40px] text-mint/50" />
+                        <Icon
+                          n="trash"
+                          className="absolute inset-0 m-auto grid h-10 w-10 place-items-center text-[40px] text-mint/50"
+                        />
                       )}
                       <div className="absolute inset-0 bg-deep/25" />
                       <div className="animate-scan absolute inset-x-0 top-0 h-[3px] bg-mint shadow-[0_0_12px_#8FE3B4]" />

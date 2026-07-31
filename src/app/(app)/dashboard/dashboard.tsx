@@ -32,7 +32,7 @@ const history: Deposit[] = [
     date: "2026-07-08",
     kind: "PET",
     weight: 3.2,
-    tps: "Bank Sampah Melati",
+    tps: "Bank Sampah Tegeh Sari Lestari",
     area: "Ubung",
     coin: 48,
     status: "done",
@@ -41,7 +41,7 @@ const history: Deposit[] = [
     date: "2026-07-04",
     kind: "Kardus",
     weight: 4.5,
-    tps: "TPS3R Sari Tani",
+    tps: "TPS3R Pemecutan Kaja",
     area: "Padangsambian",
     coin: 36,
     status: "done",
@@ -50,7 +50,7 @@ const history: Deposit[] = [
     date: "2026-06-27",
     kind: "Organik",
     weight: 5.1,
-    tps: "TPS3R Sari Tani",
+    tps: "TPS3R Pemecutan Kaja",
     area: "Padangsambian",
     coin: 26,
     status: "done",
@@ -59,7 +59,7 @@ const history: Deposit[] = [
     date: "2026-06-24",
     kind: "HDPE",
     weight: 2.1,
-    tps: "Bank Sampah Melati",
+    tps: "Bank Sampah Tegeh Sari Lestari",
     area: "Ubung",
     coin: 32,
     status: "done",
@@ -77,7 +77,7 @@ const history: Deposit[] = [
     date: "2026-06-10",
     kind: "Kaleng Aluminium",
     weight: 1.6,
-    tps: "Bank Sampah Melati",
+    tps: "Bank Sampah Tegeh Sari Lestari",
     area: "Ubung",
     coin: 40,
     status: "done",
@@ -191,7 +191,7 @@ const pickupInfo = (d: number) =>
         icon: "ti-truck",
       }
     : {
-        via: "Bank Sampah Melati",
+        via: "Bank Sampah Tegeh Sari Lestari",
         route: "Penjemputan wilayah Ubung",
         time: "08.00–11.00",
         icon: "ti-building-bank",
@@ -569,7 +569,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setTukarOpen(true)}
-              className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-[13px] bg-gold px-5 py-[15px] text-[16px] font-extrabold text-primary transition hover:-translate-y-0.5 active:scale-[.98]"
+              className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-[13px] bg-gold px-5 py-[15px] text-[16px] font-extrabold text-white transition hover:-translate-y-0.5 active:scale-[.98]"
             >
               <Icon n="arrows-exchange-2" className="text-[20px]" /> Tukar koin
             </button>

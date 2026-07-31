@@ -13,6 +13,8 @@ export interface Loc {
   hours: string;
   status: Status;
   area: string;
+  /** Alamat/desa-kelurahan asli lokasi (data publik). */
+  alamat: string;
   tarif: string;
   wa: string;
   /** Foto lokasi di /public — tampil sebagai banner; fallback otomatis jika file belum ada. */
@@ -36,16 +38,37 @@ export interface Rate {
   co2: number;
 }
 
+// Lokasi nyata pengelolaan sampah di Kota Denpasar (data publik: DLHK/SIDARLING
+// Denpasar, portal data denpasarkota.go.id, dan pemberitaan). Koordinat bersifat
+// PERKIRAAN berdasarkan pusat desa/kelurahan — bukan titik GPS presisi Google Maps;
+// nomor WhatsApp masih placeholder demo (bukan kontak asli mitra).
 export const LOCS: Loc[] = [
-  { name: "Bank Sampah Melati", lat: -8.648, lng: 115.223, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kaleng"], hours: "08.00–15.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000001", img: "/images/lokasi/bank-sampah-melati.jpg" },
-  { name: "TPS3R Sari Tani", lat: -8.662, lng: 115.208, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–16.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000002", img: "/images/lokasi/tps3r-sari-tani.jpg" },
-  { name: "TPS Ubung", lat: -8.64, lng: 115.207, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Utara", tarif: "—", wa: "6281200000003", img: "/images/lokasi/tps-ubung.jpg" },
-  { name: "Bank Sampah Hijau Lestari", lat: -8.67, lng: 115.23, cat: "bank", types: ["PET", "Kaca", "Elektronik"], hours: "09.00–14.00", status: "ok", area: "Denpasar Selatan", tarif: "Beli sampah (per kg)", wa: "6281200000004", img: "/images/lokasi/bank-sampah-hijau-lestari.jpg" },
-  { name: "Titik Kumpul Banjar Tegal", lat: -8.655, lng: 115.24, cat: "kumpul", types: ["Campuran"], hours: "Sesuai jadwal", status: "danger", area: "Denpasar Timur", tarif: "—", wa: "6281200000005", img: "/images/lokasi/titik-kumpul-banjar-tegal.jpg" },
-  { name: "Jasa Angkut Bersih Bali", lat: -8.65, lng: 115.195, cat: "jasa", types: ["Semua", "Bulky"], hours: "06.00–18.00", status: "ok", area: "Denpasar Barat", tarif: "Rp 50rb–150rb / angkut", wa: "6281200000006", img: "/images/lokasi/jasa-angkut-bersih-bali.jpg" },
-  { name: "TPS3R Padangsambian", lat: -8.66, lng: 115.185, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000007", img: "/images/lokasi/tps3r-padangsambian.jpg" },
-  { name: "Drop Point B3 Renon", lat: -8.675, lng: 115.238, cat: "kumpul", types: ["B3", "Elektronik"], hours: "08.00–12.00", status: "ok", area: "Denpasar Selatan", tarif: "Gratis", wa: "6281200000008", img: "/images/lokasi/drop-point-b3-renon.jpg" },
-  { name: "Bank Sampah Sejahtera", lat: -8.635, lng: 115.225, cat: "bank", types: ["PET", "HDPE", "PP", "Kardus"], hours: "08.00–16.00", status: "ok", area: "Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000009", img: "/images/lokasi/bank-sampah-sejahtera.jpg" },
+  // ---------- Bank Sampah ----------
+  { name: "Bank Sampah Induk (BSI) Bali Bersih", lat: -8.6585, lng: 115.1835, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kardus", "Kaleng", "Kaca"], hours: "08.00–15.00", status: "ok", area: "Denpasar Barat", alamat: "Gg. Agastia No.3, Padangsambian, Denpasar Barat", tarif: "Beli sampah (per kg)", wa: "6281200000001", img: "/images/lokasi/bsi-bali-bersih.jpg" },
+  { name: "Bank Sampah Sedhana Arsa", lat: -8.679, lng: 115.234, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kaleng"], hours: "08.00–14.00", status: "ok", area: "Denpasar Selatan", alamat: "Jl. Tukad Balian No.133A, Renon, Denpasar Selatan", tarif: "Beli sampah (per kg)", wa: "6281200000002", img: "/images/lokasi/bank-sampah-sedhana-arsa.jpg" },
+  { name: "Bank Sampah Prema Bali Lestari", lat: -8.6655, lng: 115.2065, cat: "bank", types: ["PET", "HDPE", "PP", "Kardus", "Kaca"], hours: "08.00–16.00", status: "ok", area: "Denpasar Barat", alamat: "Jl. Gilibiaha No.3–11, Dauh Puri Klod, Denpasar Barat", tarif: "Beli sampah (per kg)", wa: "6281200000003", img: "/images/lokasi/bank-sampah-prema-bali-lestari.jpg" },
+  { name: "Bank Sampah Vijasukma", lat: -8.6925, lng: 115.211, cat: "bank", types: ["Plastik", "Kertas", "Kaca", "Botol", "Minyak jelantah"], hours: "08.00–16.00", status: "ok", area: "Denpasar Selatan", alamat: "Jl. Pulau Moyo, Perum Jadi Pesona Blok VII No.8, Pedungan, Denpasar Selatan", tarif: "Beli sampah (per kg)", wa: "6281200000004", img: "/images/lokasi/bank-sampah-vijasukma.jpg" },
+  { name: "Bank Sampah Abukasa", lat: -8.6165, lng: 115.2145, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kaleng"], hours: "08.00–15.00", status: "ok", area: "Denpasar Utara", alamat: "Jl. Bedahulu XXI Gg. Munduk, Peguyangan, Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000005", img: "/images/lokasi/bank-sampah-abukasa.jpg" },
+  { name: "Bank Sampah Tegeh Sari Lestari", lat: -8.631, lng: 115.2235, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kardus"], hours: "08.00–15.00", status: "ok", area: "Denpasar Utara", alamat: "Tonja, Denpasar Utara", tarif: "Beli sampah (per kg)", wa: "6281200000006", img: "/images/lokasi/bank-sampah-tegeh-sari-lestari.jpg" },
+
+  // ---------- TPS3R / TPST ----------
+  { name: "TPST Kesiman Kertalangu", lat: -8.6355, lng: 115.2585, cat: "tps3r", types: ["Organik", "Anorganik", "Residu"], hours: "07.00–16.00", status: "warn", area: "Denpasar Timur", alamat: "Jl. By Pass Ngurah Rai, Kesiman Kertalangu, Denpasar Timur", tarif: "Gratis untuk warga", wa: "6281200000007", img: "/images/lokasi/tpst-kesiman-kertalangu.jpg" },
+  { name: "TPS3R Ubung Kaja", lat: -8.6375, lng: 115.202, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Utara", alamat: "Ubung Kaja, Denpasar Utara", tarif: "Gratis untuk warga", wa: "6281200000008", img: "/images/lokasi/tps3r-ubung-kaja.jpg" },
+  { name: "TPS3R Sanur Kauh", lat: -8.6855, lng: 115.252, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Selatan", alamat: "Sanur Kauh, Denpasar Selatan", tarif: "Gratis untuk warga", wa: "6281200000009", img: "/images/lokasi/tps3r-sanur-kauh.jpg" },
+  { name: "TPS3R Pemogan", lat: -8.7055, lng: 115.1975, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Selatan", alamat: "Pemogan, Denpasar Selatan", tarif: "Gratis untuk warga", wa: "6281200000010", img: "/images/lokasi/tps3r-pemogan.jpg" },
+  { name: "TPST Padangsambian Kaja", lat: -8.6375, lng: 115.1865, cat: "tps3r", types: ["Organik", "Anorganik", "Residu"], hours: "07.00–16.00", status: "ok", area: "Denpasar Barat", alamat: "Padangsambian Kaja, Denpasar Barat", tarif: "Gratis untuk warga", wa: "6281200000011", img: "/images/lokasi/tpst-padangsambian-kaja.jpg" },
+  { name: "TPS3R Pemecutan Kaja", lat: -8.6455, lng: 115.2065, cat: "tps3r", types: ["Organik", "Anorganik"], hours: "07.00–15.00", status: "ok", area: "Denpasar Utara", alamat: "Pemecutan Kaja, Denpasar Utara", tarif: "Gratis untuk warga", wa: "6281200000012", img: "/images/lokasi/tps3r-pemecutan-kaja.jpg" },
+
+  // ---------- TPS ----------
+  { name: "TPS Pedungan", lat: -8.6905, lng: 115.2085, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Selatan", alamat: "Pedungan, Denpasar Selatan", tarif: "—", wa: "6281200000013", img: "/images/lokasi/tps-pedungan.jpg" },
+  { name: "TPS Sanur", lat: -8.688, lng: 115.257, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Selatan", alamat: "Sanur, Denpasar Selatan", tarif: "—", wa: "6281200000014", img: "/images/lokasi/tps-sanur.jpg" },
+  { name: "TPS Ubung", lat: -8.6395, lng: 115.2075, cat: "tps", types: ["Campuran"], hours: "24 jam", status: "warn", area: "Denpasar Utara", alamat: "Ubung, Denpasar Utara", tarif: "—", wa: "6281200000015", img: "/images/lokasi/tps-ubung.jpg" },
+
+  // ---------- Jasa Angkut (bisnis nyata; nomor WA masih placeholder demo) ----------
+  { name: "Jasa Angkut Sampah Denpasar", lat: -8.67, lng: 115.22, cat: "jasa", types: ["Semua", "Bulky", "Puing"], hours: "07.00–17.00", status: "ok", area: "Denpasar Selatan", alamat: "Melayani Denpasar, Gianyar & Tabanan", tarif: "Rp 50rb–200rb / angkut", wa: "6281200000016", img: "/images/lokasi/jasa-angkut-sampah-denpasar.jpg" },
+  { name: "UD Prasistha", lat: -8.652, lng: 115.2, cat: "jasa", types: ["Semua", "Komersial", "Bulky"], hours: "07.00–17.00", status: "ok", area: "Denpasar Barat", alamat: "Melayani Denpasar & Badung (hotel, resto, villa, rumah tangga)", tarif: "Nego per volume", wa: "6281200000017", img: "/images/lokasi/ud-prasistha.jpg" },
+  { name: "Reresik Bali", lat: -8.662, lng: 115.211, cat: "jasa", types: ["Puing", "Bulky", "Barang bekas"], hours: "08.00–17.00", status: "ok", area: "Denpasar Barat", alamat: "Melayani Denpasar, Badung & Tabanan", tarif: "Nego per volume", wa: "6281200000018", img: "/images/lokasi/reresik-bali.jpg" },
+  { name: "Jasa Buang Puing Bali", lat: -8.632, lng: 115.201, cat: "jasa", types: ["Puing", "Bulky", "Bongkaran"], hours: "08.00–17.00", status: "ok", area: "Denpasar Utara", alamat: "Jl. Kusuma Bangsa, Gatot Subroto Barat, Denpasar", tarif: "Nego per volume", wa: "6281200000019", img: "/images/lokasi/jasa-buang-puing-bali.jpg" },
 ];
 
 export const CATMETA: Record<Category, CatMeta> = {
@@ -239,11 +262,11 @@ export interface Product {
 }
 
 export const PRODUCTS: Product[] = [
-  { name: "Tas Anyaman Plastik", partner: "Bank Sampah Melati", coin: 450, cat: "Kerajinan", icon: "ti-basket", img: "/images/produk/tas-anyaman.jpg", rating: 4.9, sold: 128, stock: 14, material: "Kemasan plastik multilayer", saves: "0,4 kg plastik / tas", desc: "Tas belanja anyaman rapat dari bungkus kopi & deterjen bekas. Kuat menahan hingga 8 kg, tahan air, dan tiap tas menyerap sekitar 0,4 kg sampah plastik dari lingkungan." },
-  { name: "Pupuk Kompos 5 kg", partner: "TPS3R Sari Tani", coin: 120, cat: "Pupuk", icon: "ti-plant", img: "/images/produk/pupuk-kompos.jpg", rating: 4.8, sold: 342, stock: 60, material: "Sampah organik dapur & taman", saves: "5 kg organik / karung", desc: "Kompos matang hasil pengolahan sampah organik warga selama 40 hari. Kaya unsur hara, siap pakai untuk tanaman hias, sayur, maupun kebun rumah." },
+  { name: "Tas Anyaman Plastik", partner: "Bank Sampah Tegeh Sari Lestari", coin: 450, cat: "Kerajinan", icon: "ti-basket", img: "/images/produk/tas-anyaman.jpg", rating: 4.9, sold: 128, stock: 14, material: "Kemasan plastik multilayer", saves: "0,4 kg plastik / tas", desc: "Tas belanja anyaman rapat dari bungkus kopi & deterjen bekas. Kuat menahan hingga 8 kg, tahan air, dan tiap tas menyerap sekitar 0,4 kg sampah plastik dari lingkungan." },
+  { name: "Pupuk Kompos 5 kg", partner: "TPS3R Pemecutan Kaja", coin: 120, cat: "Pupuk", icon: "ti-plant", img: "/images/produk/pupuk-kompos.jpg", rating: 4.8, sold: 342, stock: 60, material: "Sampah organik dapur & taman", saves: "5 kg organik / karung", desc: "Kompos matang hasil pengolahan sampah organik warga selama 40 hari. Kaya unsur hara, siap pakai untuk tanaman hias, sayur, maupun kebun rumah." },
   { name: "Ecobrick Pot Set", partner: "Komunitas Hijau", coin: 300, cat: "Ecobrick", icon: "ti-flower", img: "/images/produk/ecobrick-pot.jpg", rating: 4.7, sold: 76, stock: 9, material: "Botol PET + plastik padat", saves: "1,2 kg plastik / set", desc: "Set tiga pot tanaman dari ecobrick padat. Setiap botol diisi rapat plastik lunak sehingga tidak berakhir di TPA, lalu dirangkai jadi pot dekoratif." },
   { name: "Dompet Kanvas Daur", partner: "UMKM Rajut Asih", coin: 520, cat: "Kerajinan", icon: "ti-wallet", img: "/images/produk/dompet-kanvas.jpg", rating: 5.0, sold: 54, stock: 6, material: "Kanvas & spanduk bekas", saves: "0,3 kg kain / dompet", desc: "Dompet jahit tangan dari potongan spanduk dan kanvas bekas. Motif tiap unit unik karena mengikuti sisa bahan — benar-benar satu dari sekian." },
-  { name: "Tumbler Kaca Reuse", partner: "Bank Sampah Hijau Lestari", coin: 380, cat: "Reuse", icon: "ti-bottle", img: "/images/produk/tumbler-kaca.jpg", rating: 4.6, sold: 201, stock: 22, material: "Botol kaca dibersihkan ulang", saves: "1 botol kaca / unit", desc: "Botol kaca bekas yang disterilkan dan diberi tutup baru serta sarung rajut. Alternatif tumbler sekali pakai yang jauh lebih ramah lingkungan." },
+  { name: "Tumbler Kaca Reuse", partner: "Bank Sampah Prema Bali Lestari", coin: 380, cat: "Reuse", icon: "ti-bottle", img: "/images/produk/tumbler-kaca.jpg", rating: 4.6, sold: 201, stock: 22, material: "Botol kaca dibersihkan ulang", saves: "1 botol kaca / unit", desc: "Botol kaca bekas yang disterilkan dan diberi tutup baru serta sarung rajut. Alternatif tumbler sekali pakai yang jauh lebih ramah lingkungan." },
   { name: "Paving Blok Ecoblock", partner: "TPS3R Padangsambian", coin: 640, cat: "Material", icon: "ti-wall", img: "/images/produk/paving-blok.jpg", rating: 4.8, sold: 39, stock: 120, material: "Plastik cacah + pasir", saves: "2,5 kg plastik / blok", desc: "Paving blok padat dari campuran plastik cacah dan pasir. Lebih ringan dari beton, tidak mudah retak, cocok untuk jalan setapak dan carport." },
   { name: "Tote Bag Spanduk Bekas", partner: "Komunitas Hijau", coin: 410, cat: "Kerajinan", icon: "ti-shopping-bag", img: "/images/produk/tote-bag.jpg", rating: 4.9, sold: 97, stock: 18, material: "Spanduk vinil bekas acara", saves: "0,5 kg vinil / tas", desc: "Tote bag anti air dari spanduk vinil bekas kegiatan. Ukuran besar, muat laptop dan belanja mingguan, dengan jahitan diperkuat di tiap sudut." },
   { name: "Sabun Minyak Jelantah", partner: "PKK Sari Merta", coin: 180, cat: "Reuse", icon: "ti-soap", img: "/images/produk/sabun-jelantah.jpg", rating: 4.7, sold: 156, stock: 40, material: "Minyak jelantah warga", saves: "0,25 L jelantah / batang", desc: "Sabun cuci ramah lingkungan dari minyak jelantah yang dimurnikan. Mengangkat noda membandel tanpa mencemari saluran air dengan lemak bekas." },
@@ -342,7 +365,7 @@ function followUp(topic: BotTopic): BotReply | null {
     case "coin":
       return reply("Koin didapat dari setoran yang tertimbang petugas, cair penuh saat status Selesai, lalu ditukar barang di Toko. Mau tahu cara setornya?", ["Cara setor sampah?", "Berapa nilai botol plastik?"], "coin");
     case "b3":
-      return reply("Drop Point B3 Renon (Denpasar Selatan) buka 08.00–12.00 dan gratis. Lihat lokasi lain & rutenya di menu Peta.", ["Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
+      return reply("Untuk B3, serahkan ke Bank Sampah Induk (BSI) Bali Bersih (Padangsambian, Denpasar Barat) atau layanan DLHK Kota Denpasar — jangan campur sampah biasa. Lihat lokasi & rutenya di menu Peta.", ["Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
     case "kompos":
       return reply("Kunci kompos: seimbangkan 'hijau' (sisa dapur) & 'coklat' (daun kering), pakai wadah berlubang, aduk tiap beberapa hari, jaga lembap. Jadi dalam 3–4 minggu.", ["Berapa nilai organik?", "Cara memilah sampah?"], "kompos");
     case "setor":
@@ -379,7 +402,7 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
 
   // B3 / hazardous
   if (has("b3", "baterai", "oli", "aki", "lampu", "cat ", "kimia", "berbahaya", "beracun"))
-    return reply("Limbah B3 (baterai, oli, lampu, aki, bahan kimia) jangan dicampur sampah biasa. Antar ke Drop Point B3 Renon (Denpasar Selatan · 08.00–12.00 · gratis). Lokasi lain ada di menu Peta.", ["Di mana lokasinya?", "Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
+    return reply("Limbah B3 (baterai, oli, lampu, aki, bahan kimia) jangan dicampur sampah biasa. Serahkan ke Bank Sampah Induk (BSI) Bali Bersih (Padangsambian, Denpasar Barat) atau layanan DLHK Kota Denpasar. Lokasi lain ada di menu Peta.", ["Di mana lokasinya?", "Sampah elektronik gimana?", "Cara lapor sampah liar?"], "b3");
 
   // Luku Coin
   if (has("coin", "koin", "poin", "reward", "tukar", "level", "toko", "marketplace"))
@@ -403,7 +426,7 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
 
   // map / location
   if (has("peta", "lokasi", "terdekat", "di mana", "dimana", "bank sampah", "tps", "drop point"))
-    return reply("Menu Peta menampilkan TPS, TPS3R, bank sampah & drop point B3 terdekat lengkap status & jam buka — mis. Bank Sampah Melati (Denpasar Utara · 08.00–15.00) atau Drop Point B3 Renon. Filter sesuai jenis sampah yang mau kamu buang.", ["Di mana buang B3?", "Kapan truk lewat?", "Sampah apa yang laku?"], "peta");
+    return reply("Menu Peta menampilkan TPS, TPS3R, bank sampah & jasa angkut terdekat lengkap status & jam buka — mis. Bank Sampah Tegeh Sari Lestari (Denpasar Utara · 08.00–15.00) atau TPST Kesiman Kertalangu. Filter sesuai jenis sampah yang mau kamu buang.", ["Di mana buang B3?", "Kapan truk lewat?", "Sampah apa yang laku?"], "peta");
 
   // generic schedule (no kelurahan named)
   if (has("jadwal", "truk", "kapan", "lewat", "angkut"))
@@ -454,7 +477,7 @@ export function enrich(l: Loc): EnrichedLoc {
     icon: cm.icon,
     statusLabel: sm.label,
     statusColor: sm.color,
-    mapsUrl: `https://maps.google.com/?q=${l.lat},${l.lng}`,
+    mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${l.name}, ${l.alamat}`)}`,
     waUrl: `https://wa.me/${l.wa}?text=${encodeURIComponent("Halo, saya ingin request pengangkutan sampah di [alamat]. Jenis sampah: ..., estimasi volume: ...")}`,
   };
 }

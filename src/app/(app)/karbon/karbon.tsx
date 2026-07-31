@@ -23,8 +23,7 @@ export default function KarbonPage() {
         Karbon Tracking
       </div>
       <div className="mt-1 text-[14px] text-muted">
-        Setiap kg sampah yang kamu setor dikonversi jadi emisi CO₂ yang berhasil
-        dihindari.
+        Mengukur dan memantau emisi gas dari sampah yang kamu setor.
       </div>
 
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-[18px]">

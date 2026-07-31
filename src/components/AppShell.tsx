@@ -78,9 +78,12 @@ function SidebarFooter({
         <Link
           href="/setor"
           onClick={onNavigate}
-          className="flex items-center justify-center gap-[7px] rounded-[10px] bg-gold px-4 py-2.5 text-sm font-bold text-accent-ink shadow-[0_6px_16px_rgba(228,176,40,.4)]"
+          className="flex items-center justify-center gap-[7px] rounded-[10px] bg-gold px-4 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_rgba(228,176,40,.4)]"
         >
-          <Icon n="scan" /> Setor Sampah
+          <Icon n="scan" className="text-white" />
+          <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+            Setor Sampah
+          </span>
         </Link>
       )}
       <div
