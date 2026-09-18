@@ -1,6 +1,5 @@
-// AUTO: pemetaan nama ikon Tabler (lama) → ligatur Google Material Symbols.
-// Ikon brand (WhatsApp/Instagram/dll.) tidak ada di Material Symbols, jadi
-// dibiarkan memakai Tabler lewat fallback di komponen <Icon>.
+// Pemetaan nama ikon Tabler ke ligatur Material Symbols.
+// Ikon brand tidak dipetakan; ditangani fallback <Icon>.
 export const ICON_MAP: Record<string, string> = {
   "alert-triangle": "warning",
   "armchair": "chair",

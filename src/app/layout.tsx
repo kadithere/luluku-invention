@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-// Tabler icon webfont (`ti ti-*` glyphs, used pervasively). Self-hosted from the
-// npm package rather than a CDN so icons still render on restricted/offline networks
-// where cdn.jsdelivr.net is blocked or throttled — the font ships from our own origin.
+// Webfont Tabler di-host sendiri agar aman tanpa koneksi.
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 import "./globals.css";
 

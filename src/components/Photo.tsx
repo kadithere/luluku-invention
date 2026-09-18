@@ -4,13 +4,8 @@ import Image from "next/image";
 import { useState } from "react";
 
 /**
- * A photo slot that gracefully falls back to a branded placeholder when the
- * file is missing (or fails to load). Drop the real image into /public at the
- * given `src` path and it appears automatically — no code change needed.
- *
- * The parent MUST be positioned (`relative`) and have a defined size, since the
- * image fills it (`next/image` with `fill`). Offline-safe: images are served
- * from our own origin and `next.config.ts` sets `images.unoptimized`.
+ * Slot foto dengan placeholder bila file hilang.
+ * Induk wajib `relative` dan berukuran, karena gambar memakai `fill`.
  */
 export default function Photo({
   src,

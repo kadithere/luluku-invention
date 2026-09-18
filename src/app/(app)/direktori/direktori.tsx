@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Photo from "@/src/components/Photo";
 import { LOCS, enrich, type Category, type EnrichedLoc } from "@/src/lib/data";
+import { useDismissible } from "@/src/lib/client";
 import Icon from "@/src/components/Icon";
 
-// Jaring pengaman: banner ber-brand kalau foto di /public/images/lokasi gagal
-// dimuat (atau slot baru ditambah sebelum filenya ada). Lihat lokasi/CREDITS.md.
+// Banner ber-brand bila foto lokasi gagal dimuat.
 function BannerFallback({ color, label }: { color: string; label: string }) {
   return (
     <div
@@ -32,28 +32,17 @@ const dirCats: { k: "all" | Category; l: string }[] = [
 
 const DIR_CATS: Category[] = ["bank", "tps3r", "jasa", "kumpul"];
 
+// Daftar lokasi tidak berubah, jadi cukup dihitung sekali.
+const DIR_LOCS = LOCS.filter((l) => DIR_CATS.includes(l.cat)).map(enrich);
+
 export default function DirektoriPage() {
   const [dirCat, setDirCat] = useState<"all" | Category>("all");
   const [active, setActive] = useState<EnrichedLoc | null>(null);
 
-  const dirList = LOCS.filter((l) => DIR_CATS.includes(l.cat))
-    .filter((l) => dirCat === "all" || l.cat === dirCat)
-    .map(enrich);
+  const dirList = DIR_LOCS.filter((l) => dirCat === "all" || l.cat === dirCat);
 
-  // Detail modal: lock body scroll and close on Escape.
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActive(null);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [active]);
+  // Modal detail: kunci scroll, tutup dengan Escape.
+  useDismissible(!!active, () => setActive(null));
 
   return (
     <div className="animate-fade">

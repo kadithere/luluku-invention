@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { endOfWeek, format, parseISO, startOfWeek } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { SCHED, buildIcs, fmtRp } from "@/src/lib/data";
+import { downloadIcs } from "@/src/lib/client";
 import Photo from "@/src/components/Photo";
 import Icon from "@/src/components/Icon";
 
@@ -14,9 +15,10 @@ import Icon from "@/src/components/Icon";
 const SALDO_KOIN = 1240;
 const COIN_RATE = 100; // Rp per Luku Coin
 
-// Riwayat setoran selesai, terbaru dulu. Setiap entri membawa detail penuh
-// (jenis + berat, titik setor, tanggal ISO, koin) — kartu riwayat & grafik
-// batang mengelompokkan ulang daftar ini tanpa menduplikasi data.
+type Period = "minggu" | "bulan" | "total";
+type Mode = "minggu" | "bulan";
+
+// Riwayat setoran selesai, terbaru dulu; sumber tunggal kartu dan grafik.
 type Deposit = {
   date: string; // ISO yyyy-MM-dd
   kind: string;
@@ -107,9 +109,8 @@ const STATUS_META: Record<
   },
 };
 
-// Kelompokkan riwayat per minggu (Senin–Minggu) atau per bulan; urutan input
-// (terbaru dulu) dipertahankan sehingga grup terbaru selalu di atas.
-function groupHistory(mode: "minggu" | "bulan") {
+// Kelompokkan riwayat per minggu atau bulan, terbaru dulu.
+function groupHistory(mode: Mode) {
   const groups: { key: string; label: string; items: Deposit[] }[] = [];
   for (const h of history) {
     const d = parseISO(h.date);
@@ -131,8 +132,7 @@ function groupHistory(mode: "minggu" | "bulan") {
   return groups;
 }
 
-// Grafik batang bulanan — sertakan bulan-bulan sebelumnya (statis) supaya tren
-// terbaca; Jun & Jul konsisten dengan total setoran nyata di `history`.
+// Deret bulanan statis supaya tren enam bulan terbaca.
 const MONTHLY_BARS = [
   { label: "Jan", kg: 4.2 },
   { label: "Feb", kg: 6.5 },
@@ -143,9 +143,8 @@ const MONTHLY_BARS = [
   { label: "Jul", kg: 7.7 },
 ];
 
-// Grafik batang berat tersetor — bulanan pakai deret di atas, mingguan
-// dikelompokkan dari riwayat nyata; keduanya urut lama → baru.
-function barData(mode: "minggu" | "bulan") {
+// Batang berat tersetor, selalu urut lama ke baru.
+function barData(mode: Mode) {
   if (mode === "bulan") return MONTHLY_BARS;
   return groupHistory("minggu")
     .slice()
@@ -159,11 +158,8 @@ function barData(mode: "minggu" | "bulan") {
     });
 }
 
-// Pendapatan tercairkan + sparkline tren (dekoratif) per periode.
-const FIN: Record<
-  "minggu" | "bulan" | "total",
-  { income: number; spark: number[] }
-> = {
+// Pendapatan tercairkan dan sparkline dekoratif per periode.
+const FIN: Record<Period, { income: number; spark: number[] }> = {
   minggu: { income: 12500, spark: [3, 5, 4, 6, 5, 7, 9] },
   bulan: {
     income: 48500,
@@ -175,9 +171,9 @@ const FIN: Record<
   },
 };
 
-// Kalender Juli 2026, wilayah Ubung: truk DLH tiap Senin, bank sampah tiap
-// Kamis. "Hari ini" = 18 Juli (Sabtu).
+// Kalender Juli 2026 Ubung: truk Senin, bank sampah Kamis.
 const CAL = { year: 2026, month: 6, days: 31, offset: 2, today: 21 };
+const CAL_DAYS = Array.from({ length: CAL.days }, (_, i) => i + 1);
 const isPickupDay = (d: number) => {
   const dow = new Date(CAL.year, CAL.month, d).getDay();
   return dow === 1 || dow === 4;
@@ -196,12 +192,9 @@ const pickupInfo = (d: number) =>
         time: "08.00–11.00",
         icon: "ti-building-bank",
       };
-const upcomingPickups = Array.from(
-  { length: CAL.days },
-  (_, i) => i + 1,
-).filter((d) => d > CAL.today && isPickupDay(d));
+const upcomingPickups = CAL_DAYS.filter((d) => d > CAL.today && isPickupDay(d));
 
-// Badge & pencapaian — 3 badge; dua diraih, satu masih terkunci (progres).
+// Tiga lencana: dua diraih, satu masih terkunci.
 const badges = [
   {
     icon: "ti-medal",
@@ -279,14 +272,11 @@ const initials = (nm: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-// Foto profil penyetor di leaderboard: /public/images/leaders/<NamaTanpaSpasi>.jpeg
-// (mis. "Ni Made Ayu" → NiMadeAyu.jpeg). Jika file tak ada, <Photo> otomatis
-// jatuh ke inisial.
+// Foto leaderboard: nama tanpa spasi, fallback ke inisial.
 const leaderPhoto = (nm: string) =>
   `/images/leaders/${nm.replace(/\s+/g, "")}.jpeg`;
 
-// Pseudo-QR untuk demo: tiga finder pattern sungguhan + modul data
-// deterministik dari ID (xorshift), cukup meyakinkan tanpa library QR.
+// Pseudo-QR demo: finder pattern plus modul deterministik.
 function qrModules(seed: string, n = 21): boolean[][] {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++)
@@ -350,15 +340,64 @@ const field =
   "w-full rounded-[11px] border border-line2 bg-white px-3 py-2.5 text-[13px] font-semibold text-ink outline-none transition focus:border-secondary";
 const fieldLabel =
   "text-[10.5px] font-bold uppercase tracking-[.1em] text-soft";
-// Angka pakai font Poppins (sama seperti landing) dengan tabular-nums untuk
-// perataan kolom — bukan monospace, agar bentuk digit (mis. "0") seragam.
+// Angka pakai tabular-nums agar kolomnya rata.
 const mono = "tabular-nums";
 const fmt1 = (n: number) =>
   n.toLocaleString("id-ID", { minimumFractionDigits: 1 });
 
+const PERIODS = [
+  ["minggu", "Minggu"],
+  ["bulan", "Bulan"],
+  ["total", "Total"],
+] as const;
+const MODES = [
+  ["minggu", "Mingguan"],
+  ["bulan", "Bulanan"],
+] as const;
+const LB_PERIODS = [
+  ["minggu", "Minggu ini"],
+  ["bulan", "Bulan ini"],
+  ["total", "Sepanjang waktu"],
+] as const;
+
+// Pemilih periode; dipakai di keuangan, riwayat, dan leaderboard.
+function Seg<T extends string>({
+  options,
+  value,
+  onChange,
+  className,
+  btnClassName,
+}: {
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (v: T) => void;
+  className: string;
+  btnClassName: string;
+}) {
+  return (
+    <div className={className}>
+      {options.map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onChange(v)}
+          aria-pressed={value === v}
+          className={`${btnClassName} ${
+            value === v
+              ? "bg-primary text-white"
+              : "text-muted hover:text-primary"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   // 1 · Ringkasan keuangan
-  const [period, setPeriod] = useState<"minggu" | "bulan" | "total">("bulan");
+  const [period, setPeriod] = useState<Period>("bulan");
   const [tukarOpen, setTukarOpen] = useState(false);
   const [tukarSent, setTukarSent] = useState(false);
   const [bank, setBank] = useState(banks[0]);
@@ -369,7 +408,7 @@ export default function DashboardPage() {
   const fin = FIN[period];
 
   // 2 · Riwayat setoran (kelompok mingguan/bulanan + grafik batang)
-  const [mode, setMode] = useState<"minggu" | "bulan">("bulan");
+  const [mode, setMode] = useState<Mode>("bulan");
   const bars = useMemo(() => barData(mode), [mode]);
   const barMax = Math.max(...bars.map((b) => b.kg), 1);
   const weightDelta =
@@ -396,9 +435,7 @@ export default function DashboardPage() {
   const nextCountdown = nextDay - CAL.today;
 
   // 5 · Leaderboard (skala nilai per periode — dekoratif)
-  const [lbPeriod, setLbPeriod] = useState<"minggu" | "bulan" | "total">(
-    "bulan",
-  );
+  const [lbPeriod, setLbPeriod] = useState<Period>("bulan");
   const lbScale = lbPeriod === "minggu" ? 0.18 : lbPeriod === "total" ? 3.1 : 1;
   const board = useMemo(() => [...leaders].sort((a, b) => b.kg - a.kg), []);
 
@@ -407,18 +444,11 @@ export default function DashboardPage() {
     setTukarSent(false);
   };
 
-  const saveIcs = () => {
-    const s = SCHED["Denpasar Utara"]["Ubung"];
-    const blob = new Blob([buildIcs("Ubung", s)], { type: "text/calendar" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "penjemputan-luluku.ics";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
+  const saveIcs = () =>
+    downloadIcs(
+      "penjemputan-luluku.ics",
+      buildIcs("Ubung", SCHED["Denpasar Utara"]["Ubung"]),
+    );
 
   const profileFields = [
     { key: "nama", label: "Nama", type: "text", mono: false },
@@ -427,8 +457,7 @@ export default function DashboardPage() {
     { key: "kelurahan", label: "Kelurahan", type: "text", mono: false },
   ] as const;
 
-  // Kartu penyetor (ID + QR). Dipakai dua kali: di kolom kanan (desktop) dan
-  // di paling bawah pada tampilan mobile — dikendalikan lewat visibilitas `lg:`.
+  // Kartu penyetor tampil di kolom kanan, atau bawah di mobile.
   const kartuPenyetor = (
     <section
       aria-label="Kartu identitas penyetor"
@@ -540,29 +569,13 @@ export default function DashboardPage() {
                 >
                   {fmtRp(fin.income)}
                 </div>
-                <div className="mt-3 inline-flex gap-0.5 rounded-[9px] border border-line bg-white p-[3px]">
-                  {(
-                    [
-                      ["minggu", "Minggu"],
-                      ["bulan", "Bulan"],
-                      ["total", "Total"],
-                    ] as const
-                  ).map(([p, label]) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPeriod(p)}
-                      aria-pressed={period === p}
-                      className={`cursor-pointer rounded-[7px] px-3 py-1.5 text-[12px] font-bold transition ${
-                        period === p
-                          ? "bg-primary text-white"
-                          : "text-muted hover:text-primary"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <Seg
+                  options={PERIODS}
+                  value={period}
+                  onChange={setPeriod}
+                  className="mt-3 inline-flex gap-0.5 rounded-[9px] border border-line bg-white p-[3px]"
+                  btnClassName="cursor-pointer rounded-[7px] px-3 py-1.5 text-[12px] font-bold transition"
+                />
               </div>
             </div>
 
@@ -605,28 +618,13 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
-              <div className="flex gap-0.5 rounded-[10px] border border-line bg-leaf p-[3px]">
-                {(
-                  [
-                    ["minggu", "Mingguan"],
-                    ["bulan", "Bulanan"],
-                  ] as const
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    aria-pressed={mode === m}
-                    className={`cursor-pointer rounded-[8px] px-3 py-[7px] text-[12px] font-bold transition ${
-                      mode === m
-                        ? "bg-primary text-white"
-                        : "text-muted hover:text-primary"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <Seg
+                options={MODES}
+                value={mode}
+                onChange={setMode}
+                className="flex gap-0.5 rounded-[10px] border border-line bg-leaf p-[3px]"
+                btnClassName="cursor-pointer rounded-[8px] px-3 py-[7px] text-[12px] font-bold transition"
+              />
             </div>
 
             {/* grafik batang */}
@@ -815,7 +813,7 @@ export default function DashboardPage() {
               {Array.from({ length: CAL.offset }).map((_, i) => (
                 <span key={`blank-${i}`} className="aspect-square" />
               ))}
-              {Array.from({ length: CAL.days }, (_, i) => i + 1).map((d) => {
+              {CAL_DAYS.map((d) => {
                 const pickup = isPickupDay(d);
                 const sel = selDay === d;
                 const today = d === CAL.today;
@@ -940,29 +938,13 @@ export default function DashboardPage() {
               Peringkat penyetor sampah paling aktif
             </div>
           </div>
-          <div className="flex gap-0.5 rounded-[10px] border border-line bg-leaf p-[3px]">
-            {(
-              [
-                ["minggu", "Minggu ini"],
-                ["bulan", "Bulan ini"],
-                ["total", "Sepanjang waktu"],
-              ] as const
-            ).map(([p, label]) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setLbPeriod(p)}
-                aria-pressed={lbPeriod === p}
-                className={`cursor-pointer whitespace-nowrap rounded-[8px] px-3 py-1.5 text-[11.5px] font-bold transition ${
-                  lbPeriod === p
-                    ? "bg-primary text-white"
-                    : "text-muted hover:text-primary"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Seg
+            options={LB_PERIODS}
+            value={lbPeriod}
+            onChange={setLbPeriod}
+            className="flex gap-0.5 rounded-[10px] border border-line bg-leaf p-[3px]"
+            btnClassName="cursor-pointer whitespace-nowrap rounded-[8px] px-3 py-1.5 text-[11.5px] font-bold transition"
+          />
         </div>
 
         <div
@@ -1123,7 +1105,7 @@ export default function DashboardPage() {
               >
                 <Icon
                   n={b.got ? "ti-circle-check" : "ti-lock"}
-                  className={`text-[12px]`}
+                  className="text-[12px]"
                 />
                 {b.tag}
               </span>

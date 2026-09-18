@@ -31,8 +31,7 @@ export default function PetaPage() {
   const meRef = useRef<CircleMarker | null>(null);
   const catRef = useRef(mapCat);
 
-  // Draw markers for the currently-active category. Reads the category from a ref
-  // so the callback stays stable while the Leaflet layers live outside React.
+  // Kategori dibaca dari ref agar callback tetap stabil.
   const renderMarkers = useCallback(() => {
     const L = LRef.current;
     const layer = layerRef.current;
@@ -48,7 +47,7 @@ export default function PetaPage() {
     });
   }, []);
 
-  // Initialise the Leaflet map once, loading the library on the client only.
+  // Inisialisasi peta sekali; Leaflet hanya dimuat di klien.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -73,7 +72,7 @@ export default function PetaPage() {
     };
   }, [renderMarkers]);
 
-  // Re-draw markers whenever the active category changes.
+  // Gambar ulang marker saat kategori berubah.
   useEffect(() => {
     catRef.current = mapCat;
     renderMarkers();
@@ -124,8 +123,7 @@ export default function PetaPage() {
         })}
       </div>
 
-      {/* `isolate` mengurung z-index internal Leaflet (pane/kontrol s.d. 1000+)
-          agar peta tidak menimpa drawer navigasi mobile (z-50). */}
+      {/* `isolate` mengurung z-index Leaflet dari drawer navigasi. */}
       <div className="relative isolate z-0 mt-1.5 overflow-hidden rounded-2xl border border-line2">
         <div ref={elRef} className="h-[440px] w-full bg-[#dfe7e2]" />
         <button

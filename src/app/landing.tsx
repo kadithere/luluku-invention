@@ -6,18 +6,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Reveal from "@/src/components/Reveal";
 import Photo from "@/src/components/Photo";
 import { PRODUCTS } from "@/src/lib/data";
+import {
+  prefersReducedMotion,
+  useAutoRotate,
+  useDismissible,
+} from "@/src/lib/client";
 import Icon from "@/src/components/Icon";
 
-// Products the marketplace promo card cycles through. Real entries from
-// data.ts, so names, coin prices and photos stay in sync with /marketplace.
 const promoProducts = PRODUCTS.slice(0, 5);
 
 const H2 =
   "mt-4 text-[clamp(27px,3.7vw,40px)] font-extrabold leading-[1.14] tracking-[-.02em] text-deep";
 
-// Section kicker rendered as a stylish <h1>: a circular leaf medallion with a
-// soft ring, tracked uppercase wordmark, and a trailing accent rule. Flat,
-// on-brand, and tuned for both light and dark section backgrounds.
+const CTA_LABEL = "text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]";
+const CTA_ARROW =
+  "text-[#F4F1E9] transition-transform group-hover:translate-x-1";
+
 function Kicker({
   children,
   tone = "light",
@@ -25,16 +29,10 @@ function Kicker({
   children: React.ReactNode;
   tone?: "light" | "dark";
 }) {
-  const isDark = tone === "dark";
-  const chip = isDark
-    ? "bg-mint/20 text-mint ring-mint/25"
-    : "bg-primary text-white ring-primary/15";
-  const text = isDark ? "text-mint" : "text-primary";
-  const line = isDark ? "bg-mint/40" : "bg-primary/20";
   return (
     <h1 className="inline-flex items-center gap-3">
       <span
-        className={`text-[clamp(13px,1.4vw,15px)] font-extrabold uppercase leading-none tracking-[.18em] ${text}`}
+        className={`text-[clamp(13px,1.4vw,15px)] font-extrabold uppercase leading-none tracking-[.18em] ${tone === "dark" ? "text-mint" : "text-primary"}`}
       >
         {children}
       </span>
@@ -42,8 +40,7 @@ function Kicker({
   );
 }
 
-// Empty photo slot: branded placeholder shown until the real file is dropped
-// into /public/img. `label` names the file we're waiting for.
+// Placeholder sampai file foto tersedia.
 function PhotoSlot({ label }: { label: string }) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-leaf p-4 text-center">
@@ -54,9 +51,7 @@ function PhotoSlot({ label }: { label: string }) {
   );
 }
 
-// Soft wavy divider between full-bleed colour bands. `fill` is a text-* colour
-// class the wave paints with (usually the adjacent section's background);
-// `edge="top"` flips it vertically to sit at a section's top edge.
+// pembatas wave setiap section
 function Wave({
   fill,
   edge = "bottom",
@@ -77,11 +72,12 @@ function Wave({
   );
 }
 
+// services dummy
 const services = [
   {
     icon: "ti-map-2",
     name: "Peta Interaktif",
-    desc: "Titik TPS, TPS3R & bank sampah terdekat.",
+    desc: "Alamat TPS, bank sampah terdekat dari wilayah kamu.",
     tag: "Peta",
     href: "/peta",
     hot: false,
@@ -97,7 +93,7 @@ const services = [
   {
     icon: "ti-route",
     name: "Solusi penyetoran sampah",
-    desc: "Membimbing kamu untuk menentukan sampah kamu dibawa kemana",
+    desc: "Membimbing kamu untuk menentukan sampah kamu untuk dibawa kemana.",
     tag: "Solusi",
     href: "/solusi",
     hot: false,
@@ -105,7 +101,7 @@ const services = [
   {
     icon: "ti-truck",
     name: "Direktori Jasa Angkut",
-    desc: "Jasa angkut & bank sampah, request langsung via WhatsApp.",
+    desc: "Temukan jasa angkut sampah terdekat dari wilayah kamu.",
     tag: "Direktori",
     href: "/direktori",
     hot: false,
@@ -113,7 +109,7 @@ const services = [
   {
     icon: "ti-scan",
     name: "AI Scanner sampah",
-    desc: "Daftarkan penjemputan foto sampah, AI kenali jenis & estimasi berat.",
+    desc: "Foto sampah kamu dan lihat detail jenis & beratnya.",
     tag: "Setor",
     href: "/setor",
     hot: true,
@@ -121,7 +117,7 @@ const services = [
   {
     icon: "ti-plant-2",
     name: "Karbon Tracking",
-    desc: "Setiap setoran diterjemahkan jadi kg CO₂e yang kamu hemat.",
+    desc: "Setiap setoran diterjemahkan menjadi kg CO₂e yang kamu hemat.",
     tag: "Karbon",
     href: "/karbon",
     hot: false,
@@ -129,7 +125,7 @@ const services = [
   {
     icon: "ti-flag-3",
     name: "Lapor Sampah Liar",
-    desc: "Laporkan tumpukan liar ke DLHK dengan lokasi & foto terformat.",
+    desc: "Laporkan tumpukan liar untuk ditindaklanjuti oleh petugas.",
     tag: "Lapor",
     href: "/lapor",
     hot: false,
@@ -137,7 +133,7 @@ const services = [
   {
     icon: "ti-calculator",
     name: "Kalkulator Sampah",
-    desc: "Estimasi volume & nilai rupiah sampah rumahmu bila dipilah.",
+    desc: "Estimasi volume & nilai dari sampah kamu.",
     tag: "Kalkulator",
     href: "/kalkulator",
     hot: false,
@@ -145,7 +141,7 @@ const services = [
   {
     icon: "ti-robot",
     name: "Luku Bot",
-    desc: "Optimasi rute setor & tips personal mingguan dari asisten AI.",
+    desc: "Asisten kamu untuk pengelolan sampah rumah tangga.",
     tag: "AI",
     href: "/bot",
     hot: false,
@@ -290,7 +286,7 @@ const lessons = [
   },
 ];
 
-// `init` tetap dipakai sebagai fallback bila foto wargannya belum/gagal dimuat.
+// testimoni dummy.
 const testimonials = [
   {
     name: "Kadek Ayu",
@@ -318,8 +314,7 @@ const testimonials = [
   },
 ];
 
-// Foto kegiatan pengangkutan. Judul & lokasi ini contoh — samakan dengan foto
-// yang benar-benar dipasang di /public/images.
+// Foto kegiatan file di /public/images.
 const gallery = [
   {
     img: "/images/kegiatan-pilah.jpg",
@@ -407,7 +402,7 @@ const footerCols = [
   },
 ];
 
-// Kontak di footer — data placeholder demo; ganti dengan kontak resmi saat rilis.
+// Kontak.
 const footerContact = {
   email: "halo@luluku.id",
   phone: "(0361) 123-456",
@@ -421,7 +416,7 @@ const footerContact = {
   ],
 };
 
-// In-page sections listed in the mobile sidebar for quick jumping around.
+// sidebar links mobile
 const mobileLinks = [
   { href: "#beranda", label: "Beranda", icon: "ti-home" },
   { href: "#tentang", label: "Tentang Kami", icon: "ti-users-group" },
@@ -433,9 +428,7 @@ const mobileLinks = [
   { href: "#faq", label: "FAQ", icon: "ti-help-circle" },
 ];
 
-// The slice of the ScrollSmoother instance this page uses. `scrollTo` takes a
-// number or an element, whether to animate, and an optional ScrollTrigger-style
-// position string for the landing offset (clears the fixed navbar).
+//ScrollSmoother
 type Smoother = {
   kill(): void;
   scrollTo(target: number | Element, smooth?: boolean, position?: string): void;
@@ -450,34 +443,11 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lesson, setLesson] = useState(0);
-  const [step, setStep] = useState(0);
   const [stepPaused, setStepPaused] = useState(false);
-  const [promo, setPromo] = useState(0);
   const [promoPaused, setPromoPaused] = useState(false);
 
-  // "Cara kerja" walks its own loop so the cycle tells itself, then hands over
-  // to the visitor on hover/focus and picks up again once they leave.
-  useEffect(() => {
-    if (stepPaused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const iv = setInterval(
-      () => setStep((s) => (s + 1) % loopSteps.length),
-      2800,
-    );
-    return () => clearInterval(iv);
-  }, [stepPaused]);
-
-  // Marketplace promo card rotates through real products, and hands control
-  // back the moment a visitor hovers or focuses it.
-  useEffect(() => {
-    if (promoPaused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const iv = setInterval(
-      () => setPromo((p) => (p + 1) % promoProducts.length),
-      3200,
-    );
-    return () => clearInterval(iv);
-  }, [promoPaused]);
+  const [step, setStep] = useAutoRotate(loopSteps.length, 2800, stepPaused);
+  const [promo] = useAutoRotate(promoProducts.length, 3200, promoPaused);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -489,11 +459,6 @@ export default function LandingPage() {
     return () => document.removeEventListener("click", onDoc);
   }, []);
 
-  // The navbar has two colour modes, and the switch must follow the SECTION it
-  // floats over — not an arbitrary scroll distance. Flipping at a few pixels put
-  // the light-glass/dark-ink treatment on top of the dark hero photo for the
-  // whole first screen. So: stay in "over hero" mode until the hero has very
-  // nearly scrolled past (its height minus the navbar), then go light.
   useEffect(() => {
     const onScroll = () => {
       const hero = heroRef.current;
@@ -509,17 +474,9 @@ export default function LandingPage() {
     };
   }, []);
 
-  // GSAP ScrollSmoother: the content lerps toward the native scroll position,
-  // so wheel scrolling feels smooth. The native scrollbar keeps driving
-  // window.scrollY (navbar state + body scroll-lock keep working), and the
-  // fixed chrome (navbar, drawer) lives OUTSIDE #smooth-content on purpose —
-  // fixed positioning breaks inside the transformed wrapper. Touch devices
-  // keep native scrolling (smoothTouch stays off).
-  // On top of the smoothing, every top-level layout band (each section +
-  // footer inside #smooth-content) fades in once as it enters the viewport —
-  // opacity only, no shift, so the wave seams between bands never separate.
+  // ScrollSmoother fade
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     let smoother: Smoother | null = null;
     let ctx: { revert(): void } | null = null;
     let cancelled = false;
@@ -560,12 +517,7 @@ export default function LandingPage() {
     };
   }, []);
 
-  // In-page anchors must NOT use the browser's native jump: ScrollSmoother
-  // translates #smooth-content, so the native scroll lands at the wrong offset
-  // and can drop the visitor on a band still faded out by its reveal trigger.
-  // Route every "#hash" link through the smoother (which animates real scroll,
-  // so the reveal triggers along the way still fire) and fall back to
-  // scrollIntoView when GSAP is absent (reduced motion / import failure).
+  // scroll to hash pake smoothscroll
   const scrollToHash = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
       const el = document.querySelector(hash);
@@ -575,8 +527,6 @@ export default function LandingPage() {
       setServiceOpen(false);
       setProfileOpen(false);
 
-      // #beranda is the page root (it wraps the fixed chrome too) — treat it
-      // as "back to top" rather than measuring its offset.
       const top = hash === "#beranda";
       const smoother = smootherRef.current;
       if (smoother) smoother.scrollTo(top ? 0 : el, true, "top 96px");
@@ -592,41 +542,24 @@ export default function LandingPage() {
     [],
   );
 
-  // Mobile drawer: lock body scroll and close on Escape while open.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [menuOpen]);
+  // Drawer mobile
+  useDismissible(menuOpen, () => setMenuOpen(false));
 
-  // Nav floats over the dark hero at the top, then sits on light sections once
-  // scrolled — so its text/underline flip colour to stay legible on both.
   const navText = scrolled
     ? "text-deep"
     : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]";
-  // Over the hero the label is already white, so hover keeps it white and the
-  // feedback comes from the pill behind it — turned up, because a 9% white wash
-  // reads as nothing on a photo. Only the light sections shift hue to primary.
+
   const navHover = scrolled ? "hover:text-primary" : "hover:text-white";
   const navHoverPill = scrolled
     ? "group-hover:opacity-[.09]"
     : "group-hover:opacity-[.22]";
 
-  // Shared styling for the minimalist top-nav links (soft pill on hover).
   const navLink = `group relative rounded-full px-3.5 py-[9px] text-[15px] font-extrabold transition-colors duration-300 ${navText} ${navHover}`;
   const navGlow = `pointer-events-none absolute inset-0 -z-10 scale-[.85] rounded-full bg-current opacity-0 transition-all duration-300 ease-out group-hover:scale-100 ${navHoverPill}`;
 
   return (
     <div id="beranda">
-      {/* ============ NAVBAR — centered logo · split navigation · frameless ============ */}
+      {/*NAVBAR*/}
       <nav
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
           scrolled
@@ -634,8 +567,6 @@ export default function LandingPage() {
             : "bg-transparent"
         }`}
       >
-        {/* Scrim gelap di atas foto hero — hilang begitu nav pindah ke section
-            terang, supaya teks putih tetap kontras tanpa memberi nav "kotak". */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-x-0 top-0 h-[190px] bg-gradient-to-b from-deep/60 from-0% via-deep/15 via-45% to-transparent to-100% transition-opacity duration-500 lg:h-[215px] ${
@@ -644,7 +575,6 @@ export default function LandingPage() {
         />
 
         <div className="relative mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-4 px-5 md:px-8 lg:h-[88px]">
-          {/* LEFT — logo image + primary navigation */}
           <div className="flex items-center gap-2 justify-self-start lg:gap-3">
             <a
               href="#beranda"
@@ -660,7 +590,7 @@ export default function LandingPage() {
                 priority
                 className="h-[38px] w-[38px] flex-none rounded-[12px] object-cover shadow-[0_6px_18px_rgba(43,87,72,.32)] transition-transform duration-500 group-hover:scale-105"
               />
-              {/* wordmark beside the logo */}
+
               <span
                 className={`text-[20px] font-extrabold tracking-[-.03em] transition-colors ${navText} ${navHover}`}
               >
@@ -668,7 +598,7 @@ export default function LandingPage() {
               </span>
             </a>
 
-            {/* primary nav — desktop */}
+            {/* primary nav desktop */}
             <div className="hidden items-center gap-0.5 lg:flex">
               <a
                 href="#beranda"
@@ -757,9 +687,8 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* RIGHT — secondary actions & CTA */}
+          {/* RIGHT secondary actions & CTA */}
           <div className="flex items-center gap-2.5 lg:gap-3">
-            {/* Luku Coin — fully-rounded pill */}
             <span className="hidden items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-[8px] text-[13px] font-bold text-[#7A5400] shadow-[0_4px_14px_rgba(9,26,18,.18)] ring-1 ring-black/5 backdrop-blur-md sm:flex">
               <Icon n="coin" className="text-[16px] text-secondary" /> 1.240
             </span>
@@ -779,11 +708,7 @@ export default function LandingPage() {
                       src="/images/leaders/DanielAbou.jpeg"
                       alt="Daniel Abou"
                       sizes="32px"
-                      fallback={
-                        <span className="grid h-full w-full place-items-center bg-gradient-to-br from-primary to-deep text-[13px] font-bold text-white">
-                          DA
-                        </span>
-                      }
+                      fallback={<PhotoSlot label="Daniel Abou" />}
                     />
                   </span>
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4CAF6D]" />
@@ -810,10 +735,7 @@ export default function LandingPage() {
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2.5 rounded-[13px] px-3 py-[9px] text-[13.5px] font-semibold text-ink transition-colors hover:bg-leaf"
                     >
-                      <Icon
-                        n={m.icon}
-                        className={`text-[17px] text-secondary`}
-                      />
+                      <Icon n={m.icon} className="text-[17px] text-secondary" />
                       {m.label}
                     </Link>
                   ))}
@@ -829,7 +751,7 @@ export default function LandingPage() {
               )}
             </div>
 
-            {/* Dashboard — primary CTA pill (fully rounded, contrast) */}
+            {/* Dashboard  */}
 
             <button
               onClick={() => setMenuOpen(true)}
@@ -843,7 +765,7 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* ============ MOBILE SIDEBAR ============ */}
+      {/*MOBILE SIDEBAR*/}
       <div
         className={`fixed inset-0 z-[70] lg:hidden ${menuOpen ? "" : "pointer-events-none"}`}
         aria-hidden={!menuOpen}
@@ -940,17 +862,14 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* pinned CTAs */}
+          {/* pinned CTA */}
           <div className="flex flex-none flex-col gap-2.5 border-t border-line px-4 py-4">
             <Link
               href="/dashboard"
               className="group inline-flex items-center justify-center gap-[9px] rounded-2xl bg-[#E4B028] px-[26px] py-[15px] text-[16px] font-bold text-[#F4F1E9] shadow-[0_10px_28px_rgba(228,176,40,.4)] transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(228,176,40,.5)] active:scale-[.97]"
             >
               Buka aplikasi
-              <Icon
-                n="arrow-right"
-                className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
-              />
+              <Icon n="arrow-right" className={CTA_ARROW} />
             </Link>
             <Link
               href="/marketplace"
@@ -966,16 +885,13 @@ export default function LandingPage() {
         </aside>
       </div>
 
-      {/* Scrollable page content — transformed by ScrollSmoother, so nothing
-          position:fixed may live inside these two wrappers. */}
       <div id="smooth-wrapper">
         <div id="smooth-content">
-          {/* ============ HERO ============ */}
+          {/* HERO */}
           <section
             ref={heroRef}
             className="relative overflow-hidden bg-deep text-[#ECF0EA]"
           >
-            {/* foto latar hero — jatuh balik ke bg-deep bila file hilang */}
             <div aria-hidden className="absolute inset-0">
               <Photo
                 src="/images/hero.jpg"
@@ -984,12 +900,11 @@ export default function LandingPage() {
                 priority
                 fallback={null}
               />
-              {/* lapis gelap supaya headline & CTA tetap terbaca di atas foto */}
+
               <div className="absolute inset-0 bg-deep/30" />
               <div className="absolute inset-0 bg-gradient-to-r from-deep/70 via-deep/20 to-transparent" />
             </div>
 
-            {/* one soft glow keeps the dark hero airy and minimal */}
             <div
               aria-hidden
               className="pointer-events-none absolute left-1/2 top-[-160px] h-[560px] w-[900px] max-w-[130vw] -translate-x-1/2 rounded-full bg-primary/25 blur-[150px]"
@@ -999,7 +914,6 @@ export default function LandingPage() {
               className="pointer-events-none absolute -right-24 top-56 h-72 w-72 animate-blob bg-accent/12 blur-[120px]"
             />
 
-            {/* Left-aligned single-column: headline → sub-headline → CTA → visual media */}
             <div className="relative mx-auto flex max-w-[1320px] flex-col items-start px-6 pb-24 pt-[152px] text-left md:pt-[184px]">
               <h1 className="text-[clamp(26px,3.8vw,42px)] font-extrabold leading-[1.14] tracking-[-.02em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,.3)]">
                 Bumi Tidak Pernah
@@ -1036,20 +950,17 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* soft wave into the light sections */}
+            {/* soft wave setiap section */}
             <Wave fill="text-page" />
           </section>
 
-          {/* ============ ABOUT US ============ */}
+          {/* ABOUT US */}
           <section
             id="tentang"
             className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[60px] pt-[78px]"
           >
             <div className="grid items-center gap-[clamp(44px,5vw,72px)] lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
-              {/* — photo: drop the real file into /public/img — */}
               <Reveal>
-                {/* Leaf-shaped photo (two opposite corners rounded), with a hairline
-                echo of the same shape offset behind it. */}
                 <div className="relative">
                   <div
                     aria-hidden
@@ -1068,7 +979,7 @@ export default function LandingPage() {
                 <div className="mt-9 flex flex-wrap items-baseline gap-x-7 gap-y-2 text-[13px] text-muted"></div>
               </Reveal>
 
-              {/* — story — */}
+              {/* story */}
               <Reveal>
                 <Kicker>Tentang LULUKU</Kicker>
                 <h2 className={H2}>
@@ -1094,7 +1005,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ============ VISI & MISI ============ */}
+          {/* VISI & MISI */}
           <section
             id="visi-misi"
             className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[76px] pt-[26px]"
@@ -1130,7 +1041,7 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            {/* — MISI — */}
+            {/* MISI */}
             <div className="mt-[56px]">
               <Reveal className="flex items-center gap-3.5 pb-4">
                 <Kicker>Misi</Kicker>
@@ -1139,10 +1050,6 @@ export default function LandingPage() {
               <div className="grid gap-x-12 gap-y-7 pt-2 sm:grid-cols-2">
                 {misi.map((m, i) => (
                   <Reveal key={m.no} delay={(i % 4) * 80}>
-                    {/* -m-4/p-4 menjaga posisi saat diam tetap sama; kartu baru
-                        "muncul" (lift + bayangan + bar aksen) ketika di-hover. */}
-                    {/* h-[calc(100%+2rem)] = tinggi baris grid + kompensasi -m-4,
-                        supaya keempat frame sama tinggi mengikuti teks terpanjang. */}
                     <div className="group relative -m-4 flex h-[calc(100%+2rem)] items-start gap-5 rounded-[18px] p-4 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:bg-white hover:shadow-[0_20px_50px_rgba(14,61,36,.12)]">
                       <span
                         aria-hidden
@@ -1166,12 +1073,11 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ============ CLOSED LOOP ============ */}
+          {/* CLOSED LOOP */}
           <section
             id="cara-kerja"
             className="relative scroll-mt-20 overflow-hidden bg-leaf"
           >
-            {/* soft wave: light page dips down into the mint band */}
             <Wave fill="text-page" edge="top" />
             <div className="relative mx-auto max-w-[1320px] px-6 py-[80px]">
               <div className="flex flex-wrap items-end justify-between gap-5">
@@ -1181,9 +1087,6 @@ export default function LandingPage() {
                 </Reveal>
               </div>
 
-              {/* Steps sit on one continuous hairline: cells carry their own top
-              border and butt together (no gap), so the rule reads unbroken.
-              The green fill travels that rule as the active step advances. */}
               <div
                 className="mt-12 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5"
                 onMouseLeave={() => setStepPaused(false)}
@@ -1233,7 +1136,6 @@ export default function LandingPage() {
                         <p className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">
                           {l.desc}
                         </p>
-                        {/* fixed height keeps the row from shifting as it reveals */}
                         <span
                           className={`mt-3 flex h-[22px] items-center gap-1.5 text-[13px] font-bold text-primary transition-opacity duration-300 ${current ? "opacity-100" : "opacity-0"}`}
                         >
@@ -1251,12 +1153,11 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ============ IMPACT / LUKU COIN ============ */}
+          {/* IMPACT */}
           <section
             id="dampak"
             className="relative scroll-mt-20 overflow-hidden bg-deep text-[#ECF0EA]"
           >
-            {/* soft wave: mint band dips down into the deep section */}
             <Wave fill="text-leaf" edge="top" />
             <div
               aria-hidden
@@ -1278,9 +1179,7 @@ export default function LandingPage() {
               </Reveal>
 
               <Reveal>
-                {/* Leaf-shaped photo (two opposite corners rounded), echoing the
-                About portrait: a mint hairline of the same shape sits offset
-                behind it, and a small caption chip floats on the photo. */}
+                {/* Foto daun senada bagian About, garis mint di belakang. */}
                 <div className="relative">
                   <div
                     aria-hidden
@@ -1298,11 +1197,10 @@ export default function LandingPage() {
                 </div>
               </Reveal>
             </div>
-            {/* soft wave: deep section flows back into the light testimonials */}
             <Wave fill="text-page" />
           </section>
 
-          {/* ============ TESTIMONIALS ============ */}
+          {/* TESTIMONI */}
           <section className="scroll-mt-20 py-[78px]">
             <div className="mx-auto max-w-[1320px] px-6">
               <Reveal className="mx-auto max-w-[640px] text-center">
@@ -1319,9 +1217,6 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            {/* Full-bleed marquee: cards slide off both edges instead of stopping
-            at the container. The mask feathers those edges; hover/focus pauses
-            it so a quote can actually be read. */}
             <Reveal className="group relative mt-11 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
               <div className="flex w-max animate-marquee group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
                 {[0, 1, 2, 3].map((copy) =>
@@ -1374,7 +1269,7 @@ export default function LandingPage() {
             </Reveal>
           </section>
 
-          {/* ============ GALERI KEGIATAN ============ */}
+          {/* GALERI KEGIATAN */}
           <section
             id="galeri"
             className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[78px] pt-2"
@@ -1386,8 +1281,6 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            {/* Photos carry the section: no chrome, and hovering one warms its
-            colour, pushes in slightly, and draws the amber rule. */}
             <div className="mt-[38px] grid grid-cols-2 items-start gap-4 lg:grid-cols-4 lg:gap-5">
               {gallery.map((g, i) => (
                 <Reveal
@@ -1429,7 +1322,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ============ MARKETPLACE PROMO ============ */}
+          {/* MARKETPLACE PROMO*/}
           <section
             id="marketplace"
             className="mx-auto max-w-[1320px] scroll-mt-20 px-6 py-[70px]"
@@ -1454,7 +1347,9 @@ export default function LandingPage() {
                     href="/marketplace"
                     className="group/btn relative mt-7 inline-flex items-center gap-2.5 overflow-hidden rounded-2xl bg-primary px-7 py-[15px] text-[16px] font-bold text-[#F4F1E9] shadow-[0_12px_30px_rgba(43,87,72,.28)] transition-transform duration-300 hover:-translate-y-0.5 active:scale-[.97]"
                   >
-                    <span className="relative z-10 flex items-center gap-2.5 text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
+                    <span
+                      className={`relative z-10 flex items-center gap-2.5 ${CTA_LABEL}`}
+                    >
                       <Icon
                         n="building-store"
                         className="text-[19px] text-[#F4F1E9]"
@@ -1467,8 +1362,7 @@ export default function LandingPage() {
                     </span>
                   </Link>
                 </div>
-                {/* Promo card: real products fade in turn; the whole card opens
-                the marketplace. Rotation pauses while it is hovered/focused. */}
+
                 <Link
                   href="/marketplace"
                   aria-label="Jelajahi Toko LULUKU"
@@ -1494,7 +1388,7 @@ export default function LandingPage() {
                         />
                       </div>
                     ))}
-                    {/* scrim keeps the caption readable over any photo */}
+
                     <div
                       aria-hidden
                       className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(180deg,transparent,rgba(26,33,36,.8))]"
@@ -1516,7 +1410,7 @@ export default function LandingPage() {
                       </span>
                     </div>
                   </div>
-                  {/* which product is showing, and that they rotate */}
+
                   <div
                     aria-hidden
                     className="flex items-center justify-center gap-1.5 py-3.5"
@@ -1533,7 +1427,7 @@ export default function LandingPage() {
             </Reveal>
           </section>
 
-          {/* ============ EDUKASI ============ */}
+          {/* EDUKASI */}
           <section
             id="edukasi"
             className="mx-auto max-w-[1320px] scroll-mt-20 px-6 py-[80px]"
@@ -1547,7 +1441,6 @@ export default function LandingPage() {
               </Reveal>
             </div>
 
-            {/* Pick a lesson on the left, read it on the right. */}
             <div className="mt-[38px] grid items-start gap-[clamp(28px,4vw,56px)] lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
               <div className="flex flex-col">
                 {lessons.map((l, i) => {
@@ -1589,7 +1482,6 @@ export default function LandingPage() {
                 })}
               </div>
 
-              {/* Detail of the selected lesson, fading in as the pick changes. */}
               <Reveal>
                 <div
                   key={lessons[lesson].title}
@@ -1627,23 +1519,17 @@ export default function LandingPage() {
                     href="/bot"
                     className="group mt-7 inline-flex items-center gap-2.5 rounded-2xl bg-primary px-6 py-[13px] text-[15px] font-bold text-[#F4F1E9] shadow-[0_10px_24px_rgba(43,87,72,.24)] transition duration-300 hover:-translate-y-0.5 hover:bg-deep active:scale-[.97]"
                   >
-                    <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
-                      Tanya Luku Bot
-                    </span>
-                    <Icon
-                      n="arrow-right"
-                      className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
-                    />
+                    <span className={CTA_LABEL}>Tanya Luku Bot</span>
+                    <Icon n="arrow-right" className={CTA_ARROW} />
                   </Link>
                 </div>
               </Reveal>
             </div>
           </section>
 
-          {/* ============ CTA ============ */}
+          {/* CTA */}
           <section className="mx-auto max-w-[1320px] scroll-mt-20 px-6 pb-[82px] pt-2">
             <Reveal className="relative overflow-hidden rounded-[28px] bg-deep p-[clamp(34px,5vw,64px)] text-center">
-              {/* foto latar — dipangkas oleh rounded/overflow panel ini */}
               <div aria-hidden className="absolute inset-0">
                 <Photo
                   src="/images/cta.jpg"
@@ -1651,8 +1537,7 @@ export default function LandingPage() {
                   sizes="(max-width:1320px) 100vw, 1320px"
                   fallback={null}
                 />
-                {/* headline & paragraf di sini putih semua, jadi foto perlu
-                    diredam supaya teksnya tetap terbaca */}
+
                 <div className="absolute inset-0 bg-deep/60" />
               </div>
 
@@ -1700,20 +1585,15 @@ export default function LandingPage() {
                     href="/dashboard"
                     className="group inline-flex items-center gap-[9px] rounded-2xl border border-white/20 bg-white/[.08] px-[26px] py-[15px] text-[16px] font-bold text-[#F4F1E9] transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[.16] active:scale-[.97]"
                   >
-                    <span className="text-[#F4F1E9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
-                      Coba tanpa akun
-                    </span>
-                    <Icon
-                      n="arrow-right"
-                      className="text-[#F4F1E9] transition-transform group-hover:translate-x-1"
-                    />
+                    <span className={CTA_LABEL}>Coba tanpa akun</span>
+                    <Icon n="arrow-right" className={CTA_ARROW} />
                   </Link>
                 </div>
               </div>
             </Reveal>
           </section>
 
-          {/* ============ FAQ ============ */}
+          {/* FAQ */}
           <section
             id="faq"
             className="mx-auto max-w-[820px] scroll-mt-20 px-6 pb-[88px] pt-5"
@@ -1768,9 +1648,8 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ============ FOOTER ============ */}
+          {/* FOOTER */}
           <footer className="bg-[#1C2529] text-[#C2CCBD]">
-            {/* soft wave: light page dips down into the footer */}
             <Wave fill="text-page" edge="top" />
             <div className="mx-auto grid max-w-[1320px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-10 px-6 pb-10 pt-14">
               <div className="max-w-[280px]">

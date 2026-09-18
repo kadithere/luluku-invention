@@ -20,11 +20,7 @@
   --color-soft: #8b968c; /* tertiary text */
   --color-chart-bar: #618764; /* resting bar step; 4.1:1 on white (sage #9cb080 is only 2.3:1 and reads too faint) */
 
-  /* Dashboard metric accents: a monochrome ramp of the four brand tones —
-     one fixed step per metric, never cycled. The label text beside each rule
-     carries identity, so nothing is encoded by colour alone (the ramp steps
-     are close by design — this is a minimalist single-hue system). Keep the
-     numbers in `deep` ink. */
+  /* Aksen metrik dashboard: satu langkah tetap per metrik. */
   --color-kpi-mass: #2b5748; /* pine  */
   --color-kpi-carbon: #618764; /* moss  */
   --color-kpi-money: #9cb080; /* sage  */
@@ -77,10 +73,7 @@ a:hover {
 }
 
 /* ---- Google Material Symbols (Outlined), self-hosted (offline-safe) ---- */
-/* Font di /public/fonts; woff2 dari paket npm `material-symbols`. Sengaja TIDAK
-   menyetel `font-size` di kelas dasar agar utilitas Tailwind `text-[16px]` dsb.
-   yang sudah dipakai per-ikon tetap menentukan ukuran (ikon tanpa kelas ukuran
-   mewarisi ukuran teks di sekitarnya, seperti ikon Tabler dulu). */
+/* Sengaja tanpa `font-size` agar utilitas Tailwind menentukan ukuran. */
 @font-face {
   font-family: "Material Symbols Outlined";
   font-style: normal;
@@ -173,11 +166,8 @@ a:hover {
   }
 }
 
-/* Endlessly sliding marquee (testimonials). The track holds four copies of the
-   list, so shifting left by exactly one copy (25%) lands on an identical frame
-   and the loop has no visible seam. Slides must be equal width and use padding
-   rather than flex `gap`, otherwise the 25% stops matching one copy and the
-   seam jumps. translate3d keeps it on the compositor. */
+/* Marquee testimoni: empat salinan, geser 25% agar mulus.
+   Slide wajib sama lebar dan pakai padding, bukan flex gap. */
 @keyframes lkmarquee {
   from {
     transform: translate3d(0, 0, 0);

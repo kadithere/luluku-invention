@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ElementType } from "react";
+import { prefersReducedMotion } from "@/src/lib/client";
 
-// Scroll-reveal (fade + rise), driven by GSAP ScrollTrigger so trigger points
-// stay in sync with the landing's ScrollSmoother. The element renders with
-// `opacity-0`; once GSAP loads, its inline styles take over (inline always
-// beats the class) and animate the reveal the first time the element scrolls
-// into view. If GSAP can't run (reduced motion, import failure), the class is
-// dropped straight on the DOM node so nothing ever stays hidden.
-// `clearProps: "transform"` after the tween keeps hover utilities (lift /
-// translate) working; inline opacity stays so the class never re-hides it.
+// Scroll-reveal GSAP; kelas opacity-0 dilepas bila GSAP gagal.
+// clearProps transform menjaga utilitas hover tetap bekerja.
 export default function Reveal({
   children,
   delay = 0,
@@ -28,7 +23,7 @@ export default function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       el.classList.remove("opacity-0");
       return;
     }

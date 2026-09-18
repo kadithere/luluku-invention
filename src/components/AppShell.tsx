@@ -3,9 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Photo from "@/src/components/Photo";
 import Icon from "@/src/components/Icon";
+import { useDismissible } from "@/src/lib/client";
 
 interface NavDef {
   href: string;
@@ -55,7 +56,7 @@ function NavSection({
               onClick={onNavigate}
               className={`flex items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-sm font-bold ${on ? "bg-leaf text-primary" : "text-[#3E4B54] hover:bg-leaf hover:text-primary"}`}
             >
-              <Icon n={n.icon} className={`text-[18px]`} />
+              <Icon n={n.icon} className="text-[18px]" />
               {n.label}
             </Link>
           );
@@ -114,21 +115,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Kunci scroll halaman + tutup drawer dengan tombol Escape selama drawer terbuka.
-  useEffect(() => {
-    if (!menuOpen) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
   const closeMenu = () => setMenuOpen(false);
+
+  // Kunci scroll halaman, tutup drawer dengan Escape.
+  useDismissible(menuOpen, closeMenu);
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-page">
@@ -173,8 +163,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* ---------- MOBILE HEADER ---------- */}
-      {/* Header + main digeser ke kanan saat drawer terbuka (efek "push"),
-          selaras dengan panel yang meluncur masuk dari kiri. */}
+      {/* Header & main bergeser saat drawer terbuka. */}
       <div
         className={`flex flex-none items-center gap-2.5 bg-deep px-[18px] pb-3.5 pt-4 text-white transition-transform duration-300 ease-out lg:hidden ${menuOpen ? "translate-x-[280px]" : ""}`}
       >
@@ -204,8 +193,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
         <div className="ml-auto flex flex-none items-center gap-2">
-          {/* Tombol Setor Sampah di samping profil — tampil di header tablet/mobile
-              supaya aksi utama tak tersembunyi di dalam drawer. */}
+          {/* Aksi utama tetap terlihat di luar drawer. */}
           <Link
             href="/setor"
             aria-label="Setor Sampah"
@@ -299,8 +287,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main
         className={`flex-1 overflow-x-clip transition-transform duration-300 ease-out lg:pl-[260px] ${menuOpen ? "translate-x-[280px] lg:translate-x-0" : ""}`}
       >
-        {/* Lebar konten mengikuti layar desktop 1366–1920px: padding aman 24px
-            kiri-kanan, dibatasi 1872px (= 1920 − 2×24) agar tepat penuh di 1080p. */}
+        {/* Lebar konten dibatasi 1872px, padding aman 24px. */}
         <div className="mx-auto max-w-[1872px] px-6 pb-8 pt-6 lg:pb-[90px] lg:pt-8">
           {children}
         </div>

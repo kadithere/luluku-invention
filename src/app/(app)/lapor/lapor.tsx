@@ -28,7 +28,7 @@ export default function LaporPage() {
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-selecting the same file later
+    e.target.value = ""; // agar file sama bisa dipilih ulang
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => setPhoto(reader.result as string);

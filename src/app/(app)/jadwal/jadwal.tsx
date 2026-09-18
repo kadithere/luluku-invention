@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SCHED, buildIcs } from "@/src/lib/data";
+import { downloadIcs } from "@/src/lib/client";
 import Icon from "@/src/components/Icon";
 
 const selectCls = "mt-1.5 w-full rounded-[11px] border border-line2 bg-white p-3 text-[14px] text-ink";
@@ -11,8 +12,7 @@ export default function JadwalPage() {
   const [kel, setKel] = useState("");
   const [reminded, setReminded] = useState(false);
 
-  // Restore the visitor's saved region on first load. localStorage is unavailable
-  // during SSR, so reading it in an effect (not a lazy initializer) is required here.
+  // Pulihkan wilayah tersimpan; localStorage tak ada saat SSR.
   useEffect(() => {
     try {
       const savedKec = localStorage.getItem("lk_kec") || "";
@@ -53,17 +53,7 @@ export default function JadwalPage() {
   };
 
   const saveIcs = () => {
-    if (!sc) return;
-    const ics = buildIcs(kel, sc);
-    const blob = new Blob([ics], { type: "text/calendar" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "jadwal-luluku-" + kel + ".ics";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    if (sc) downloadIcs(`jadwal-luluku-${kel}.ics`, buildIcs(kel, sc));
   };
 
   return (

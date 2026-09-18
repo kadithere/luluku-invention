@@ -24,11 +24,13 @@ type GeoStatus = "idle" | "loading" | "done" | "denied" | "unsupported";
 const WZ_STEP_LABELS = ["Metode", "Titik", "Jadwal", "Data"];
 const WZ_LOC_CATS: Category[] = ["bank", "tps3r", "jasa"];
 
-const stepTitle = "text-[18px] font-extrabold text-deep";
+// Titik layanan tidak berubah, jadi cukup dihitung sekali.
+const WZ_LOCS = LOCS.filter((l) => WZ_LOC_CATS.includes(l.cat)).map(enrich);
 
-// Gambar konteks di samping form — satu per langkah wizard, supaya pengisi
-// form langsung terbayang apa yang terjadi di lapangan pada langkah itu.
-// Drop file fotonya ke /public/images; sebelum ada, slot placeholder tampil.
+const stepTitle = "text-[18px] font-extrabold text-deep";
+const pickIcon = "ml-auto text-[20px]";
+
+// Foto konteks per langkah wizard; placeholder bila belum ada.
 const STEP_ART: Record<
   number,
   { img: string; alt: string; title: string; desc: string }
@@ -59,7 +61,7 @@ const STEP_ART: Record<
   },
 };
 
-// Waste types the "AI" can plausibly recognise from a photo (excludes Residu/B3).
+// Jenis yang masuk akal dikenali AI dari foto.
 const AI_TYPES = [
   "PET",
   "HDPE",
@@ -77,16 +79,14 @@ interface Detection {
   confidence: number;
 }
 
-// Stable hash of a string — used to derive a deterministic (but image-specific)
-// weight estimate, and as the seed for the offline fallback below.
+// Hash stabil untuk estimasi berat dan seed fallback.
 function hashStr(s: string) {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h);
 }
 
-// Fallback when the canvas/pixel analysis can't run (e.g. a broken image): the
-// same photo still yields the same result, so the scan feels tied to the file.
+// Fallback bila analisis kanvas gagal; hasilnya tetap konsisten.
 function detectFromSeed(seed: number): Detection {
   return {
     type: AI_TYPES[seed % AI_TYPES.length] as string,
@@ -113,11 +113,8 @@ function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
   return [h, max === 0 ? 0 : d / max, max];
 }
 
-// A lightweight, real image analysis: it decodes the photo onto a small canvas
-// and derives colour/brightness/texture features, then scores each waste type.
-// Not a trained vision model — but it genuinely reacts to what's in the frame
-// (a green pile scores Organik, brown corrugation scores Kardus, a dark gadget
-// scores Elektronik…), which is far closer than guessing from the file name.
+// Analisis warna, terang, dan tekstur foto di kanvas kecil,
+// lalu skor tiap jenis sampah. Bukan model visi terlatih.
 function analyzeImage(url: string): Promise<Detection> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
@@ -135,14 +132,14 @@ function analyzeImage(url: string): Promise<Detection> {
         let n = 0;
         let sumV = 0;
         let sumS = 0;
-        let warm = 0; // brown / tan / orange (cardboard, food)
-        let green = 0; // organic
-        let blue = 0; // clear plastic / glass highlights
-        let gray = 0; // low-saturation: paper, metal, glass
-        let dark = 0; // near-black: electronics
+        let warm = 0; // cokelat/oranye: kardus, makanan
+        let green = 0; // organik
+        let blue = 0; // plastik bening, kilau kaca
+        let gray = 0; // saturasi rendah: kertas, logam
+        let dark = 0; // nyaris hitam: elektronik
         const vals: number[] = [];
         for (let i = 0; i < data.length; i += 4) {
-          if (data[i + 3] < 8) continue; // skip transparent pixels
+          if (data[i + 3] < 8) continue; // lewati piksel transparan
           const [h, s, v] = rgbToHsv(data[i], data[i + 1], data[i + 2]);
           n++;
           sumV += v;
@@ -163,7 +160,7 @@ function analyzeImage(url: string): Promise<Detection> {
         const warmF = warm / n;
         const greenF = green / n;
         const blueF = blue / n;
-        // texture: std-dev of brightness (glossy plastic/metal is patchier than flat paper)
+        // tekstur: simpangan baku kecerahan
         const mean = bright;
         const variance = vals.reduce((acc, v) => acc + (v - mean) ** 2, 0) / n;
         const contrast = Math.sqrt(variance);
@@ -212,7 +209,7 @@ function analyzeImage(url: string): Promise<Detection> {
         const secondScore = ranked[1][1];
         const margin = topScore - secondScore;
 
-        if (topScore < 0.18) return reject(new Error("low-signal")); // near-blank → let fallback decide
+        if (topScore < 0.18) return reject(new Error("low-signal")); // nyaris kosong, serahkan ke fallback
 
         let confidence = Math.round(
           81 + Math.min(topScore, 1) * 9 + Math.min(margin, 0.6) * 12,
@@ -261,9 +258,7 @@ export default function SetorPage() {
     [],
   );
 
-  // Biaya penjemputan (metode "jemput" saja) butuh jarak ke titik layanan —
-  // minta lokasi pengguna begitu metode "Dijemput" dipilih (dipicu dari klik,
-  // bukan efek, supaya tidak diam-diam meminta izin browser).
+  // Izin lokasi diminta dari klik, bukan dari efek.
   const detectLocation = (force = false) => {
     if (!force && geoStatus !== "idle") return;
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -279,8 +274,6 @@ export default function SetorPage() {
       () => setGeoStatus("denied"),
     );
   };
-
-  const wzLocs = LOCS.filter((l) => WZ_LOC_CATS.includes(l.cat)).map(enrich);
 
   const nextOk = (() => {
     if (step === 1) return !!method;
@@ -313,10 +306,10 @@ export default function SetorPage() {
     setUserCoords(null);
   };
 
-  // User picked/took a photo → read it for preview, then run the AI scan on it.
+  // Baca foto untuk pratinjau, lalu jalankan pemindaian AI.
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-selecting the same file later
+    e.target.value = ""; // agar file sama bisa dipilih ulang
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -331,7 +324,7 @@ export default function SetorPage() {
     setScan("scanning");
     if (scanTimer.current) clearTimeout(scanTimer.current);
     const started = Date.now();
-    // Actually inspect the pixels; fall back to a stable seed if that can't run.
+    // Periksa piksel; pakai seed stabil bila gagal.
     analyzeImage(url)
       .catch(() =>
         detectFromSeed(
@@ -339,7 +332,7 @@ export default function SetorPage() {
         ),
       )
       .then((d) => {
-        // Keep the "analysing" animation visible for at least ~1.6s so it reads as work.
+        // Tahan animasi analisis minimal 1,6 detik.
         const wait = Math.max(0, 1600 - (Date.now() - started));
         scanTimer.current = setTimeout(() => {
           setScan("done");
@@ -358,8 +351,7 @@ export default function SetorPage() {
   const estCo2 = (rate.co2 * w).toFixed(1) + " kg";
   const sourceLabel = source === "ai" ? "Terdeteksi AI" : "Diisi manual";
 
-  // Estimasi biaya penjemputan — hanya untuk metode "jemput"; jarak dari
-  // lokasi pengguna (geolokasi) ke titik layanan yang dipilih.
+  // Biaya jemput dihitung dari jarak pengguna ke titik layanan.
   const distanceKm =
     method === "jemput" && loc && userCoords
       ? haversineKm(userCoords.lat, userCoords.lng, loc.lat, loc.lng)
@@ -577,7 +569,7 @@ export default function SetorPage() {
                   Disarankan dari lokasi terdekatmu.
                 </div>
                 <div className="mt-4 grid gap-2.5">
-                  {wzLocs.map((l) => {
+                  {WZ_LOCS.map((l) => {
                     const on = loc?.name === l.name;
                     return (
                       <button
@@ -605,7 +597,7 @@ export default function SetorPage() {
                               ? "ti-circle-check-filled text-primary"
                               : "ti-circle text-line2"
                           }
-                          className={`ml-auto text-[20px]`}
+                          className={pickIcon}
                         />
                       </button>
                     );
@@ -660,7 +652,7 @@ export default function SetorPage() {
                                 ? "ti-ban text-line2"
                                 : "ti-circle text-line2"
                           }
-                          className={`ml-auto text-[20px]`}
+                          className={pickIcon}
                         />
                       </button>
                     );
@@ -948,8 +940,7 @@ export default function SetorPage() {
           </div>
         </div>
 
-        {/* Panel konteks: foto lapangan yang berganti mengikuti langkah aktif,
-            menemani form di sisi kanan (desktop saja). */}
+        {/* Foto konteks mengikuti langkah aktif, desktop saja. */}
         <aside className="hidden lg:sticky lg:top-24 lg:block">
           <div key={step} className="animate-fade">
             <div className="relative">

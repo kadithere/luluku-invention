@@ -1,5 +1,4 @@
-// All static domain data for the LULUKU app, ported 1:1 from the design prototype.
-// Kept framework-agnostic (plain data + pure helpers) so any view can import it.
+// Data domain statis LULUKU: data polos + helper murni.
 
 export type Category = "bank" | "tps" | "tps3r" | "kumpul" | "jasa";
 export type Status = "ok" | "warn" | "danger";
@@ -17,7 +16,7 @@ export interface Loc {
   alamat: string;
   tarif: string;
   wa: string;
-  /** Foto lokasi di /public — tampil sebagai banner; fallback otomatis jika file belum ada. */
+  /** Foto banner di /public; punya fallback otomatis. */
   img: string;
 }
 
@@ -38,10 +37,7 @@ export interface Rate {
   co2: number;
 }
 
-// Lokasi nyata pengelolaan sampah di Kota Denpasar (data publik: DLHK/SIDARLING
-// Denpasar, portal data denpasarkota.go.id, dan pemberitaan). Koordinat bersifat
-// PERKIRAAN berdasarkan pusat desa/kelurahan — bukan titik GPS presisi Google Maps;
-// nomor WhatsApp masih placeholder demo (bukan kontak asli mitra).
+// Lokasi nyata di Denpasar; koordinat perkiraan, nomor WA demo.
 export const LOCS: Loc[] = [
   // ---------- Bank Sampah ----------
   { name: "Bank Sampah Induk (BSI) Bali Bersih", lat: -8.6585, lng: 115.1835, cat: "bank", types: ["PET", "HDPE", "Kertas", "Kardus", "Kaleng", "Kaca"], hours: "08.00–15.00", status: "ok", area: "Denpasar Barat", alamat: "Gg. Agastia No.3, Padangsambian, Denpasar Barat", tarif: "Beli sampah (per kg)", wa: "6281200000001", img: "/images/lokasi/bsi-bali-bersih.jpg" },
@@ -129,10 +125,8 @@ export const RATES: Record<string, Rate> = {
 };
 
 // ----- pickup cost estimate -----
-// Biaya "Dijemput" truk DLHK: biaya dasar + jarak ke titik layanan + penanganan
-// per kg (berbeda tiap jenis — Residu/B3 lebih mahal karena tak ada nilai jual
-// atau perlu penanganan khusus; sampah daur ulang lebih murah karena nilai
-// jualnya ikut menutup ongkos angkut). "Antar sendiri" tidak dikenakan biaya ini.
+// Biaya jemput: dasar + jarak + penanganan per kg.
+// Residu/B3 lebih mahal; antar sendiri tidak dikenakan biaya.
 
 export const PICKUP_BASE_FEE = 8000;
 export const PICKUP_RATE_PER_KM = 1500;
@@ -251,7 +245,7 @@ export interface Product {
   coin: number;
   cat: "Kerajinan" | "Pupuk" | "Ecobrick" | "Reuse" | "Material";
   icon: string;
-  /** Optional local photo (in /public). Falls back to the icon placeholder if missing. */
+  /** Foto lokal opsional; fallback ke ikon placeholder. */
   img?: string;
   rating: number;
   sold: number;
@@ -276,12 +270,8 @@ export const PRODUCTS: Product[] = [
 export const WASTE_TYPES = ["PET", "HDPE", "Kardus", "Kertas", "Kaleng", "Kaca", "Organik", "Residu", "B3", "Elektronik"] as const;
 
 // ----- luku bot -----
-
-// ----- Luku Bot: a small context-aware conversation engine -----
-// Still a static demo (no live model): it detects intent by keywords, resolves
-// short follow-ups against the previous turn's topic, and pulls concrete numbers
-// from RATES / SCHED / LOCS so answers feel specific. Each reply carries dynamic
-// follow-up chips so the chat stays interactive.
+// Mesin percakapan statis berbasis kata kunci.
+// Jawaban menarik angka nyata dari RATES, SCHED, dan LOCS.
 
 export type BotTopic =
   | "pilah" | "nilai" | "jadwal" | "coin" | "b3" | "lapor"
@@ -293,7 +283,7 @@ export interface BotReply {
   topic: BotTopic;
 }
 
-// Everyday words → canonical RATES key. Checked in order (longest/specific first).
+// Kata sehari-hari ke kunci RATES; urut dari yang spesifik.
 const WASTE_ALIASES: [string, string][] = [
   ["botol plastik", "PET"], ["botol air", "PET"], ["botol aqua", "PET"], ["pet", "PET"],
   ["galon", "HDPE"], ["jerigen", "HDPE"], ["tutup botol", "HDPE"], ["hdpe", "HDPE"],
@@ -335,7 +325,7 @@ const PREP_TIPS: Record<string, string> = {
   Elektronik: "kumpulkan utuh; jangan dibongkar sendiri.",
 };
 
-// Two other waste types to offer as "Kalau …?" follow-up chips.
+// Dua jenis lain untuk chip lanjutan "Kalau …?".
 function nextWasteChips(key: string): string[] {
   const pool = ["Kaleng", "Kaca", "Kardus", "PET", "Kertas"].filter((k) => k !== key);
   return [`Kalau ${pool[0].toLowerCase()}?`, `Kalau ${pool[1].toLowerCase()}?`, "Cara setor sampah?"];
@@ -352,8 +342,7 @@ function reply(text: string, chips: string[], topic: BotTopic): BotReply {
   return { text, chips, topic };
 }
 
-// When the user says something vague ("kenapa?", "gimana?"), elaborate on the
-// last topic instead of falling back to the generic menu.
+// Pertanyaan samar dijawab dari topik sebelumnya.
 function followUp(topic: BotTopic): BotReply | null {
   switch (topic) {
     case "nilai":
@@ -389,7 +378,7 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
   if (has("terima kasih", "makasih", "thanks", "thx", "mantap", "keren") || s === "sip" || s === "ok" || s === "oke")
     return reply("Sama-sama! 😊 Masih ada yang mau ditanyakan soal sampahmu?", ["Berapa nilai kaca?", "Apa itu Luku Coin?", "Kapan truk lewat?"], prevTopic);
 
-  // exact schedule when a kelurahan is named (also resolves a short follow-up after a jadwal turn)
+  // jadwal pasti bila kelurahan disebut
   const sched = findSchedule(s);
   if (sched && (has("jadwal", "truk", "kapan", "angkut", "jemput", "lewat") || prevTopic === "jadwal" || short)) {
     const { area, kel, sc } = sched;
@@ -408,7 +397,7 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
   if (has("coin", "koin", "poin", "reward", "tukar", "level", "toko", "marketplace"))
     return reply("Luku Coin adalah poin dari tiap setoran sampah yang tertimbang petugas. Koin cair penuh saat status setoran Selesai, lalu bisa ditukar jadi barang (kompos, kerajinan, dll) di Toko.", ["Cara dapat koin?", "Berapa nilai botol plastik?", "Cara setor sampah?"], "coin");
 
-  // compost (guarded so "berapa nilai organik" still goes to price)
+  // kompos, dijaga agar pertanyaan harga tetap ke nilai
   if (has("kompos", "pupuk") || (has("organik", "sisa makanan", "sisa dapur") && !priceWords))
     return reply("Sisa dapur bisa jadi kompos dalam 3–4 minggu: pisahkan dari anorganik, simpan di wadah berlubang, aduk berkala, jaga lembap (jangan basah). Ini memangkas beban TPA drastis. Nilai jualnya rendah, tapi manfaat lingkungannya besar.", ["Berapa nilai organik?", "Cara memilah sampah?", "Kapan truk lewat?"], "kompos");
 
@@ -436,14 +425,14 @@ export function botAnswer(q: string, prevTopic: BotTopic = null): BotReply {
   if (has("luluku", "apa ini", "aplikasi ini", "fitur apa"))
     return reply("LULUKU menyatukan peta titik sampah, jadwal angkut, edukasi, setor ber-AI, Luku Coin, dan karbon tracking dalam satu lingkaran tertutup: tahu → bertindak → terukur → dihargai → sirkular.", ["Cara setor sampah?", "Apa itu Luku Coin?", "Cara memilah sampah?"], "help");
 
-  // price / value — explicit, or a bare waste type while we were already talking value
+  // nilai jual, eksplisit atau lanjutan topik nilai
   const waste = findWaste(s);
   if (priceWords || (waste && prevTopic === "nilai")) {
     if (waste) return reply(wasteValue(waste) + " Hitung total rupiah & koin sesuai beratmu di menu Kalkulator Sampah.", nextWasteChips(waste), "nilai");
     return reply("Nilai berbeda tiap jenis. Tertinggi: Elektronik (±Rp8.000/kg) & Kaleng (±Rp6.000/kg); PET ±Rp4.000/kg; Kardus ±Rp2.000/kg. Sebut jenisnya atau pakai Kalkulator Sampah.", ["Kalau botol plastik?", "Kalau kaca?", "Kalau kardus?"], "nilai");
   }
 
-  // a specific material mentioned without any other intent → prep tip + value
+  // jenis disebut tanpa maksud lain: tips plus nilai
   if (waste)
     return reply(`${wasteValue(waste)} Sebelum disetor, ${PREP_TIPS[waste] ?? "cuci & keringkan agar nilainya naik."}`, nextWasteChips(waste), "nilai");
 
@@ -486,7 +475,7 @@ export function fmtRp(n: number): string {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
 }
 
-// Great-circle distance between two coordinates, in km.
+// Jarak lingkaran besar antar dua koordinat, kilometer.
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -497,7 +486,7 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// Build a valid iCalendar file body for a recurring pickup schedule.
+// Susun isi berkas iCalendar untuk jadwal berulang.
 export function buildIcs(kel: string, s: Schedule): string {
   const dmap: Record<string, string> = { Senin: "MO", Selasa: "TU", Rabu: "WE", Kamis: "TH", Jumat: "FR", Sabtu: "SA", Minggu: "SU" };
   const byday = s.days.map((d) => dmap[d]).join(",");

@@ -1,13 +1,9 @@
 import { ICON_MAP } from "./iconMap";
 
 /**
- * Ikon terpusat. Menerima nama gaya-Tabler (dengan atau tanpa awalan `ti-`,
- * mis. "map-pin" atau "ti-map-pin") lalu merender glyph Google Material Symbols
- * (Outlined). Ikon yang tak ada padanannya di Material — terutama logo brand
- * (`brand-*`) — otomatis jatuh kembali ke webfont Tabler agar tetap dikenali.
- *
- * Ukuran ikon mengikuti `font-size`, jadi kelas `text-[16px]`/`text-xl` dst.
- * dari pemakaian lama tetap bekerja saat diteruskan lewat `className`.
+ * Ikon terpusat: nama gaya-Tabler, dirender Material Symbols.
+ * Nama tak terpetakan jatuh ke webfont Tabler.
+ * Ukuran ikut `font-size`, jadi kelas `text-[16px]` tetap bekerja.
  */
 export default function Icon({
   n,

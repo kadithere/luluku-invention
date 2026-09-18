@@ -34,18 +34,19 @@ export default function KalkulatorPage() {
   const setVal = (k: string, val: number) =>
     setKalc((s) => ({ ...s, [k]: Math.max(0, val) }));
 
-  let berat = 0,
-    rp = 0,
-    koin = 0,
-    co2 = 0;
-  kalcMeta.forEach((m) => {
-    const q = kalc[m.k] || 0;
-    const r = RATES[m.k];
-    berat += q;
-    rp += r.rp * q;
-    koin += r.koin * q;
-    co2 += r.co2 * q;
-  });
+  const total = kalcMeta.reduce(
+    (acc, m) => {
+      const q = kalc[m.k] || 0;
+      const r = RATES[m.k];
+      return {
+        berat: acc.berat + q,
+        rp: acc.rp + r.rp * q,
+        koin: acc.koin + r.koin * q,
+        co2: acc.co2 + r.co2 * q,
+      };
+    },
+    { berat: 0, rp: 0, koin: 0, co2: 0 },
+  );
 
   return (
     <div className="animate-fade mx-auto max-w-[760px]">
@@ -69,9 +70,6 @@ export default function KalkulatorPage() {
                 key={m.k}
                 className="flex items-center gap-3 border-b border-divide py-3"
               >
-                <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[10px] bg-leaf text-[18px] text-primary">
-                  <Icon n={m.icon} />
-                </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-bold text-ink">
                     {m.label}
@@ -114,7 +112,8 @@ export default function KalkulatorPage() {
         <div className="sticky top-20 rounded-[18px] bg-primary p-[22px] text-[#ECF0EA]">
           <div className="text-[13px] text-[#CBD6C5]">Total berat dipilah</div>
           <div className="text-[34px] font-extrabold leading-[1.1] tracking-[-.02em] text-white">
-            {berat.toFixed(1)} <span className="text-[18px] text-mint">kg</span>
+            {total.berat.toFixed(1)}{" "}
+            <span className="text-[18px] text-mint">kg</span>
           </div>
           <div className="my-[18px] h-px bg-white/[.12]" />
           <div className="grid gap-3.5">
@@ -124,7 +123,7 @@ export default function KalkulatorPage() {
                 Estimasi nilai jual
               </span>
               <span className="text-[17px] font-extrabold text-white">
-                {fmtRp(rp)}
+                {fmtRp(total.rp)}
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -133,7 +132,7 @@ export default function KalkulatorPage() {
                 Perkiraan Luku Coin
               </span>
               <span className="text-[17px] font-extrabold text-accent">
-                {Math.round(koin).toLocaleString("id-ID")}
+                {Math.round(total.koin).toLocaleString("id-ID")}
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -142,7 +141,7 @@ export default function KalkulatorPage() {
                 CO₂ terhemat
               </span>
               <span className="text-[17px] font-extrabold text-white">
-                {co2.toFixed(1)} kg
+                {total.co2.toFixed(1)} kg
               </span>
             </div>
           </div>

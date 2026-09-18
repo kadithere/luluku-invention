@@ -37,8 +37,7 @@ export default function BotPage() {
   const ask = (text: string) => {
     const t = text.trim();
     if (!t || typing) return;
-    // Compute the reply now (against the current topic), reveal it after a short
-    // "typing" pause so the exchange feels conversational.
+    // Hitung jawaban sekarang, tampilkan setelah jeda mengetik.
     const r = botAnswer(t, lastTopic.current);
     setMsgs((m) => [...m, { from: "user", text: t }]);
     setInput("");

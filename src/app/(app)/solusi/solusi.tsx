@@ -26,7 +26,7 @@ export default function SolusiPage() {
     setVolume("");
   };
 
-  // progress bar colours: done → secondary, current → accent, upcoming → app bg
+  // Warna progres: selesai, sedang berjalan, belum dijalani.
   const progress = [0, 1, 2].map((i) =>
     i < step ? "#4CAF7D" : i === step && asking ? "#F9A826" : "#DCE6E0",
   );

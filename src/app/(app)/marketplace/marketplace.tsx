@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PRODUCTS, type Product } from "@/src/lib/data";
+import { useDismissible } from "@/src/lib/client";
 import Photo from "@/src/components/Photo";
 import Icon from "@/src/components/Icon";
 
@@ -32,20 +33,8 @@ export default function MarketplacePage() {
     );
   }, [cat, q]);
 
-  // Detail modal: lock body scroll and close on Escape.
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActive(null);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [active]);
+  // Modal detail: kunci scroll, tutup dengan Escape.
+  useDismissible(!!active, () => setActive(null));
 
   return (
     <div className="animate-fade">
@@ -72,7 +61,7 @@ export default function MarketplacePage() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari barang atau mitra…"
+          placeholder="Pot plastik"
           className="w-full border-none bg-transparent text-[14px] text-ink outline-none placeholder:text-soft"
         />
         {q && (
@@ -128,7 +117,10 @@ export default function MarketplacePage() {
                   imgClassName="transition-transform duration-300 group-hover:scale-105"
                   fallback={
                     <div className="grid h-full w-full place-items-center">
-                      <Icon n={p.icon} className={`text-[44px] text-[#7FA491] transition-transform duration-300 group-hover:scale-110`} />
+                      <Icon
+                        n={p.icon}
+                        className="text-[44px] text-[#7FA491] transition-transform duration-300 group-hover:scale-110"
+                      />
                     </div>
                   }
                 />
@@ -136,7 +128,10 @@ export default function MarketplacePage() {
                   {p.cat}
                 </span>
                 <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-[9px] py-1 text-[11px] font-extrabold text-deep shadow-sm">
-                  <Icon n="star-filled" className="text-[12px] text-[#E4B028]" />
+                  <Icon
+                    n="star-filled"
+                    className="text-[12px] text-[#E4B028]"
+                  />
                   {p.rating.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -145,7 +140,10 @@ export default function MarketplacePage() {
                   {p.name}
                 </div>
                 <div className="mt-[3px] flex items-center gap-1.5 truncate text-[12.5px] text-muted">
-                  <Icon n="building-store" className="text-[14px] flex-none text-secondary" />
+                  <Icon
+                    n="building-store"
+                    className="text-[14px] flex-none text-secondary"
+                  />
                   <span className="truncate">{p.partner}</span>
                 </div>
                 <div className="mt-3.5 flex items-center justify-between">
@@ -154,7 +152,10 @@ export default function MarketplacePage() {
                     {p.coin.toLocaleString("id-ID")}
                   </span>
                   <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-leaf text-[17px] text-primary transition group-hover:bg-primary group-hover:text-white">
-                    <Icon n="arrow-right" className="transition-transform group-hover:translate-x-0.5" />
+                    <Icon
+                      n="arrow-right"
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
                   </span>
                 </div>
               </div>
@@ -193,7 +194,10 @@ export default function MarketplacePage() {
                   sizes="(max-width:640px) 100vw, 360px"
                   fallback={
                     <div className="grid h-full min-h-[220px] w-full place-items-center">
-                      <Icon n={active.icon} className={`text-[86px] text-[#6E9683]`} />
+                      <Icon
+                        n={active.icon}
+                        className="text-[86px] text-[#6E9683]"
+                      />
                     </div>
                   }
                 />
@@ -212,7 +216,10 @@ export default function MarketplacePage() {
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold text-muted">
                   <span className="flex items-center gap-1 text-deep">
-                    <Icon n="star-filled" className="text-[14px] text-[#E4B028]" />
+                    <Icon
+                      n="star-filled"
+                      className="text-[14px] text-[#E4B028]"
+                    />
                     {active.rating.toLocaleString("id-ID")}
                   </span>
                   <span className="flex items-center gap-1.5">
